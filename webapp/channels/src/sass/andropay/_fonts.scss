@@ -1,0 +1,22 @@
+// Vazirmatn (SIL OFL 1.1, see fonts/Vazirmatn-OFL.txt) carries Persian and Latin in one file.
+@font-face {
+    font-display: swap;
+    font-family: 'Vazirmatn';
+    font-style: normal;
+    font-weight: 100 900;
+    src: url('../fonts/Vazirmatn-Variable.woff2') format('woff2');
+}
+
+body,
+.app__body.font--open_sans,
+.app__body #SidebarContainer h1,
+.app__body #SidebarContainer h2,
+.app__body #SidebarContainer h3,
+.app__body h1,
+.app__body h2,
+.app__body h3,
+.app__body button,
+.app__body input,
+.app__body textarea {
+    font-family: 'Vazirmatn', 'Open Sans', sans-serif;
+}

@@ -1,0 +1,110 @@
+name: Andropay image
+
+on:
+  push:
+    branches: [andropay]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: andropay-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/andromeda-network/mattermost
+
+jobs:
+  webapp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/webapp-setup
+      - run: make dist
+        working-directory: webapp
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: webapp-dist
+          path: webapp/channels/dist
+          retention-days: 2
+
+  webapp-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/webapp-setup
+      - run: npm run check-types
+        working-directory: webapp
+      - run: >
+          npx jest --ci
+          src/utils/peer_color.test.ts
+          src/components/sidebar
+          src/components/post/
+          src/components/login
+          src/components/user_settings/display/user_settings_theme
+          src/packages/mattermost-redux/src/selectors/entities/preferences.test.ts
+        working-directory: webapp/channels
+
+  server-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/.go-version
+          cache-dependency-path: server/go.sum
+      - run: |
+          make setup-go-work
+          go test ./config -run 'ClientConfig|GitLabSignIn'
+          go test ./channels/app/oauthproviders/...
+        working-directory: server
+
+  image:
+    needs: [webapp, webapp-test, server-test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/.go-version
+          cache-dependency-path: server/go.sum
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          name: webapp-dist
+          path: webapp/channels/dist
+      - name: Build and package
+        working-directory: server
+        run: |
+          export BUILD_NUMBER="andropay-${GITHUB_RUN_NUMBER}"
+          make build-linux-amd64
+          make package-linux-amd64 PLUGIN_PACKAGES="mattermost-plugin-calls-v1.11.7 mattermost-plugin-boards-v9.2.9"
+      - uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2 # v4.0.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push the image
+        run: |
+          TAG="11.7.18-andropay.${GITHUB_RUN_NUMBER}"
+          python3 -m http.server 8099 --bind 127.0.0.1 --directory server/dist &
+          SERVER=$!
+          docker build --network host \
+            --build-arg MM_PACKAGE=http://127.0.0.1:8099/mattermost-team-linux-amd64.tar.gz \
+            --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
+            --label org.opencontainers.image.revision="${GITHUB_SHA}" \
+            -t "${IMAGE}:${TAG}" server/build
+          kill "${SERVER}"
+          docker push "${IMAGE}:${TAG}"
+          echo "\`${IMAGE}:${TAG}\`" >> "${GITHUB_STEP_SUMMARY}"

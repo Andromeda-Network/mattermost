@@ -180,7 +180,7 @@ describe('Selectors.Preferences', () => {
                         },
                     },
                 },
-            } as unknown as GlobalState)).toEqual(Preferences.THEMES.denim);
+            } as unknown as GlobalState)).toEqual(Preferences.THEMES.telegram);
         });
 
         it('custom theme', () => {
@@ -430,7 +430,7 @@ describe('Selectors.Preferences', () => {
                         },
                     },
                 },
-            } as GlobalState).mentionHighlightLink).toEqual(Preferences.THEMES.denim.mentionHighlightLink);
+            } as GlobalState).mentionHighlightLink).toEqual(Preferences.THEMES.telegram.mentionHighlightLink);
         });
 
         it('system theme with missing colours', () => {
@@ -544,7 +544,7 @@ describe('Selectors.Preferences', () => {
                         },
                     },
                 },
-            } as unknown as GlobalState).codeTheme).toEqual(Preferences.THEMES.denim.codeTheme);
+            } as unknown as GlobalState).codeTheme).toEqual(Preferences.THEMES.telegram.codeTheme);
         });
     });
 

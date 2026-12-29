@@ -1,0 +1,30 @@
+// Values Telegram Web uses. The theme (Preferences.THEMES) supplies everything that has a theme
+// key; this file holds what Mattermost themes have no key for.
+:root {
+    --peer-0: #cc5049;
+    --peer-1: #d67722;
+    --peer-2: #955cdb;
+    --peer-3: #40a920;
+    --peer-4: #309eba;
+    --peer-5: #368ad1;
+    --peer-6: #c7508b;
+
+    --tg-bubble-radius: 15px;
+    --tg-bubble-radius-joined: 6px;
+    --tg-bubble-max-width: 560px;
+    --tg-avatar-size: 42px;
+}
+
+@for $i from 0 through 6 {
+    .peer-color-#{$i} {
+        --peer-color: var(--peer-#{$i});
+    }
+}
+
+// The wallpaper and the outgoing bubble are derived from the theme, so custom themes keep working.
+.app__body {
+    --tg-chat-bg: color-mix(in srgb, var(--button-bg) 16%, var(--center-channel-bg));
+    --tg-bubble-in: var(--center-channel-bg);
+    --tg-bubble-out: color-mix(in srgb, var(--button-bg) 18%, var(--center-channel-bg));
+    --tg-meta: rgba(var(--center-channel-color-rgb), 0.6);
+}

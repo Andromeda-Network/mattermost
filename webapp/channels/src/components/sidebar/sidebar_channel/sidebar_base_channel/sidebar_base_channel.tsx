@@ -47,6 +47,8 @@ const SidebarBaseChannel = ({
     const channelIcon = (
         <SidebarBaseChannelIcon
             channelType={channel.type}
+            channelId={channel.id}
+            displayName={channel.display_name}
         />
     );
 

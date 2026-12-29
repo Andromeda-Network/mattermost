@@ -449,6 +449,14 @@ func GenerateLimitedClientConfig(c *model.Config, telemetryID string, license *m
 		}
 	}
 
+	// Andropay fork: offer the open source GitLab OAuth provider without a license too, since
+	// it is how staff sign in. The server side has never needed a license for it.
+	if license == nil && model.SafeDereference(c.GitLabSettings.Enable) {
+		props["EnableSignUpWithGitLab"] = "true"
+		props["GitLabButtonColor"] = model.SafeDereference(c.GitLabSettings.ButtonColor)
+		props["GitLabButtonText"] = model.SafeDereference(c.GitLabSettings.ButtonText)
+	}
+
 	for key, value := range c.FeatureFlags.ToMap() {
 		props["FeatureFlag"+key] = value
 	}

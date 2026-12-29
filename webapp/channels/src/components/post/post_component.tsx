@@ -49,6 +49,7 @@ import Constants, {A11yCustomEventTypes, AppEvents, Locations, PostTypes, ModalI
 import type {A11yFocusEventDetail} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 import {isChannelPopoutWindow, isPopoutWindow} from 'utils/popouts/popout_windows';
+import {getPeerColorIndex} from 'utils/peer_color';
 import * as PostUtils from 'utils/post_utils';
 import {makeIsEligibleForClick} from 'utils/utils';
 
@@ -311,7 +312,7 @@ function PostComponent(props: Props) {
         const isMeMessage = checkIsMeMessage(post);
         const hovered =
             hover || fileDropdownOpened || dropdownOpened || a11yActive || props.isPostBeingEdited;
-        return classNames('a11y__section post', {
+        return classNames('a11y__section post', `peer-color-${getPeerColorIndex(post.user_id)}`, {
             'post--highlight': shouldHighlight && !fadeOutHighlight,
             'same--root': hasSameRoot(props),
             'other--root': !hasSameRoot(props) && !isSystemMessage,
