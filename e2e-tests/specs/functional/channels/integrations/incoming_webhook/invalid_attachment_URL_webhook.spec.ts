@@ -15,6 +15,9 @@ test(
     'MM-T624 Viewing attachments with invalid URL does not cause the application to crash',
     {tag: ['@integrations', '@incoming_webhook']},
     async ({pw}) => {
+        // # Render attachments with the legacy attachment components, which these assertions target
+        await pw.ensureFeatureFlag('MmBlocksEnabled', false);
+
         const {adminClient, team, user} = await pw.initSetup();
         const {restore} = await adminClient.patchConfig({ServiceSettings: {EnablePostIconOverride: true}});
 

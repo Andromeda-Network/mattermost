@@ -302,26 +302,27 @@ test('MM-T2265 Multiple File Upload - 5 is successful (image, video, code, pdf, 
         expect(apart, `attachment ${i + 1} and ${i + 2} should be apart`).toBe(true);
     }
 
-    // # Open the file preview
+    // # Open the file preview. The webapp lists the attachments sorted by file name
+    const displayedFiles = attachmentFilesList.map(({filename}) => filename).sort();
     const tiles = post.fileAttachmentList.locator('[data-testid="media-gallery-tile"]');
     await ((await tiles.count()) > 0 ? tiles.first() : attachments.first()).click();
     const modal = getFilePreviewModal(page);
     await modal.toBeVisible();
 
     // * Verify the first file is shown
-    await expect(modal.header).toContainText(attachmentFilesList[0].filename);
+    await expect(modal.header).toContainText(displayedFiles[0]);
 
     // # Move to the next file using the right arrow
     await modal.nextButton.click();
 
     // * Verify the second file is shown
-    await expect(modal.header).toContainText(attachmentFilesList[1].filename);
+    await expect(modal.header).toContainText(displayedFiles[1]);
 
     // # Move back to the previous file using the left arrow
     await modal.previousButton.click();
 
     // * Verify the first file is shown again
-    await expect(modal.header).toContainText(attachmentFilesList[0].filename);
+    await expect(modal.header).toContainText(displayedFiles[0]);
 });
 
 /**

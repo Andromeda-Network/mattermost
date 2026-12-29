@@ -10,7 +10,7 @@ import {expectSeparatorAbove, markAsUnreadFromMenu, postAs} from './helpers';
  * away and is read after returning.
  */
 test('MM-T249 Mark GM post as unread', {tag: '@mark_as_unread'}, async ({pw}) => {
-    const {adminClient, team, user} = await pw.initSetup();
+    const {adminClient, userClient, team, user} = await pw.initSetup();
 
     // # Create two more users and add them to the team
     const otherUser1 = await pw.createNewUserProfile(adminClient, {prefix: 'otherA'});
@@ -18,8 +18,9 @@ test('MM-T249 Mark GM post as unread', {tag: '@mark_as_unread'}, async ({pw}) =>
     await adminClient.addToTeam(team.id, otherUser1.id);
     await adminClient.addToTeam(team.id, otherUser2.id);
 
-    // # Create a group channel for the 3 users with messages from both other users
-    const gmChannel = await adminClient.createGroupChannel([user.id, otherUser1.id, otherUser2.id]);
+    // # Create a group channel for the 3 users (as the test user, so that the admin does not become a member) with
+    // messages from both other users
+    const gmChannel = await userClient.createGroupChannel([user.id, otherUser1.id, otherUser2.id]);
     for (let index = 0; index < 8; index++) {
         await postAs(pw, otherUser1, gmChannel, `this is from user: ${otherUser1.id}, ${index}`);
         await postAs(pw, otherUser2, gmChannel, `this is from user: ${otherUser2.id}, ${index}`);

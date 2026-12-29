@@ -15,7 +15,7 @@ import {Client} from 'pg';
 import type {Client4} from '@mattermost/client';
 import type {Page} from '@playwright/test';
 
-import {expect, testConfig} from '@mattermost/playwright-lib';
+import {expect, test, testConfig} from '@mattermost/playwright-lib';
 
 export type DbSession = {
     id: string;
@@ -149,6 +149,9 @@ export async function verifyNotExtendedSession(
     postMessage: (message: string) => Promise<void>,
     gotoChannel: () => Promise<void>,
 ) {
+    // The 30 second expiry plus the webapp noticing it can exceed the default 60 second test timeout
+    test.setTimeout(3 * 60 * 1000);
+
     await gotoChannel();
 
     // # Get the active session as baseline reference

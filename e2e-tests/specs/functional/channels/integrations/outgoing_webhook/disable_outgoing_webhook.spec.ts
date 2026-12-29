@@ -6,6 +6,16 @@ import {expect, test} from '@mattermost/playwright-lib';
 import {countOutgoingWebhookPayloadPosts, createOutgoingWebhook} from './outgoing_webhook_helpers';
 
 /**
+ * Status code of fetching the outgoing webhook: 200 when it is served, the error status otherwise.
+ */
+async function outgoingWebhookStatus(client: {getOutgoingWebhook: (id: string) => Promise<unknown>}, id: string) {
+    return client.getOutgoingWebhook(id).then(
+        () => 200,
+        (error) => error.status_code as number,
+    );
+}
+
+/**
  * @objective Verify outgoing webhooks stop triggering when disabled in System Console and work again once re-enabled.
  */
 test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations'}, async ({pw, request}) => {
@@ -28,7 +38,7 @@ test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations
         await channelsPage.centerView.waitUntilLastPostContains('Outgoing Webhook Payload');
 
         // * The outgoing webhook is active
-        await expect.poll(async () => (await adminClient.getOutgoingWebhook(hook.id)).id).toBe(hook.id);
+        await expect.poll(() => outgoingWebhookStatus(adminClient, hook.id)).toBe(200);
 
         // # Disable outgoing webhooks from the System Console
         await page.goto('/admin_console/integrations/integration_management');
@@ -37,7 +47,7 @@ test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations
         await expect(page.locator('#saveSetting')).toBeDisabled();
 
         // * The API reports outgoing webhooks as disabled (501)
-        await expect(adminClient.getOutgoingWebhook(hook.id)).rejects.toMatchObject({status_code: 501});
+        await expect.poll(() => outgoingWebhookStatus(adminClient, hook.id)).toBe(501);
 
         // # Post the trigger word again
         await channelsPage.goto(team.name, channel.name);
@@ -51,8 +61,7 @@ test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations
         await expect(page.locator('#saveSetting')).toBeDisabled();
 
         // * The outgoing webhook is active again
-        const reenabled = await adminClient.getOutgoingWebhook(hook.id);
-        expect(reenabled.id).toBe(hook.id);
+        await expect.poll(() => outgoingWebhookStatus(adminClient, hook.id)).toBe(200);
 
         // * The trigger word works again
         await channelsPage.goto(team.name, channel.name);

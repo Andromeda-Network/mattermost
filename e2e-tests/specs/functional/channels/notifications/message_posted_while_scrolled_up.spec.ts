@@ -25,7 +25,10 @@ test(
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         const postList = channelsPage.centerView.container.locator('.post-list__dynamic');
-        await postList.evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
+        await expect(async () => {
+            await postList.evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
+            expect(await postList.evaluate((element: HTMLElement) => element.scrollTop)).toBe(0);
+        }).toPass();
 
         // # The other user posts two new messages
         await userClient.createPost({channel_id: offTopic.id, message: 'Random Message'});

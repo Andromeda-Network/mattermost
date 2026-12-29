@@ -23,7 +23,7 @@ test('MM-T569 Integrations Page', {tag: '@integrations'}, async ({pw}) => {
     ];
 
     // * The sidebar integrations link is visible and works
-    const home = sidebar.getByRole('link', {name: 'Integrations', exact: true});
+    const home = sidebar.getByRole('link', {name: 'Integrations'});
     await expect(home).toBeVisible();
     await expect(home).toHaveAttribute('href', `/${team.name}/integrations`);
     await home.click();
@@ -35,7 +35,7 @@ test('MM-T569 Integrations Page', {tag: '@integrations'}, async ({pw}) => {
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', `/${team.name}/integrations/${path}`);
         await link.click();
-        await expect(page).toHaveURL(new RegExp(`/integrations/${path}$`));
+        await expect(page).toHaveURL(new RegExp(`/integrations/${path}(/installed)?$`));
     }
 
     // * Each option card on the integrations home links to its section
@@ -64,6 +64,6 @@ test('MM-T569 Integrations Page', {tag: '@integrations'}, async ({pw}) => {
         await card.click();
 
         // * The matching section opens
-        await expect(page).toHaveURL(new RegExp(`/integrations/${path}$`));
+        await expect(page).toHaveURL(new RegExp(`/integrations/${path}(/installed)?$`));
     }
 });

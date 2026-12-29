@@ -75,12 +75,12 @@ test(
         await modal.save();
         await expect(container).not.toBeVisible();
 
-        // # Post a root message as the other user, switch to Town Square and reply in the unfollowed thread
+        // # Switch to Town Square, post a root message as the other user and reply in the unfollowed thread
+        await channelsPage.sidebarLeft.goToItem('town-square');
         const unfollowedRoot = await senderClient.createPost({
             channel_id: channel.id,
             message: 'This is a not followed root message',
         });
-        await channelsPage.sidebarLeft.goToItem('town-square');
         await channelsPage.sidebarLeft.assertItemUnread(channel.name);
         await senderClient.createPost({
             channel_id: channel.id,
@@ -142,7 +142,9 @@ test(
         // * Verify the "Notify me about" section of the mobile settings is visible
         const notifyMeSection = container.getByTestId('mobile-notify-me-radio-section');
         await expect(notifyMeSection).toBeVisible();
-        await expect(notifyMeSection.getByText('Notify me about…')).toBeVisible();
+        await expect(
+            notifyMeSection.getByTestId('mm-modal-generic-section-item__title').getByText('Notify me about…'),
+        ).toBeVisible();
 
         // # Select the mentions option
         await notifyMeSection.getByTestId('MobileNotification-mention').check();

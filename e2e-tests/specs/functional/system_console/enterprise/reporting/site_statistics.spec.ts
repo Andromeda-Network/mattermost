@@ -53,8 +53,8 @@ test('MM-T904 Site Statistics displays expected content categories', {tag: '@sys
     await expect(systemConsolePage.header.title).toContainText('System Statistics');
     await expect(page.getByText('Loading')).toHaveCount(0);
 
-    // * Verify the stat rows were generated
-    await expect(page.locator('.admin-console__content .row')).toHaveCount(4);
+    // * Verify the stat rows were generated; installed plugins can contribute more rows than the 4 built in ones
+    await expect.poll(() => page.locator('.admin-console__content .row').count()).toBeGreaterThanOrEqual(4);
 
     // * Verify the card titles
     await expect(page.getByTestId('totalActiveUsersTitle')).toHaveText('Total Activated Users');

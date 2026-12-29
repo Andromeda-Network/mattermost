@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, setupFileServer, test, testConfig, sendIncomingWebhook} from '@mattermost/playwright-lib';
+import {expect, setupFileServer, test, sendIncomingWebhook} from '@mattermost/playwright-lib';
 
 import {setPostOverrides} from './incoming_webhook_post_helpers';
 
@@ -68,10 +68,7 @@ The following should turn into a user mention and clicking it should open profil
             await expect(header.getByRole('button', {name: payload.username})).toBeVisible();
 
             // * The user icon is overridden per the webhook payload
-            await expect(post.profileIcon.locator('img')).toHaveAttribute(
-                'src',
-                `${testConfig.baseURL}/api/v4/image?url=${encodeURIComponent(payload.icon_url)}`,
-            );
+            await expect(post.profileIcon.locator('img')).toHaveAttribute('src', payload.icon_url);
 
             // * The BOT label appears
             await expect(header.getByText('BOT', {exact: true})).toBeVisible();
@@ -94,8 +91,8 @@ The following should turn into a user mention and clicking it should open profil
             await expect(links.nth(3)).toHaveText('Email');
             await expect(links.nth(3)).toHaveAttribute('href', 'mailto:mail@example.com');
             await expect(message).toContainText('(mouse emoji, strawberry emoji, then formatting as indicated):');
-            await expect(message.locator('span[alt=":hamster:"]')).toBeVisible();
-            await expect(message.locator('span[alt=":strawberry:"]')).toBeVisible();
+            await expect(message.locator('span[data-emoticon="hamster"]')).toBeVisible();
+            await expect(message.locator('span[data-emoticon="strawberry"]')).toBeVisible();
             await expect(message.locator('strong')).toHaveText('bold');
             await expect(message.locator('em')).toHaveText('italic');
             await expect(message.locator('.codespan__pre-wrap code')).toHaveText('code');

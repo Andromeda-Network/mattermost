@@ -1,15 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, getRecentEmail, test} from '@mattermost/playwright-lib';
+import {expect, getRecentEmail, restoreConfigSectionsAfterEach, test} from '@mattermost/playwright-lib';
 
 import {gotoChannelAs} from './helpers';
+
+restoreConfigSectionsAfterEach(['ServiceSettings']);
 
 /**
  * @objective Verify /invite_people sends invitation emails to people who are not on the team yet.
  */
 test('MM-T575 /invite-people', {tag: '@integrations'}, async ({pw}) => {
     const {adminClient, team, user} = await pw.initSetup();
+    await adminClient.patchConfig({ServiceSettings: {EnableEmailInvitations: true}});
     const config = await adminClient.getConfig();
     const siteName = config.TeamSettings.SiteName;
 

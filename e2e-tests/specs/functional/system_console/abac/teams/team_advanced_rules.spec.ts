@@ -865,7 +865,7 @@ test.describe('ABAC - Team Advanced membership rules', {tag: ['@abac', '@team_me
         // # A team admin who satisfies both rules, so self-inclusion never decides the outcome
         const teamAdmin = users.teamAdminSalesUS;
         await adminClient.addToTeam(team.id, teamAdmin.id);
-        await adminClient.updateTeamMemberRoles(team.id, teamAdmin.id, ['team_user', 'team_admin']);
+        await adminClient.updateTeamMemberSchemeRoles(team.id, teamAdmin.id, true, true);
         const {client: teamAdminClient} = await pw.makeClient({
             username: teamAdmin.username,
             password: teamAdmin.password,

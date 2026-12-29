@@ -72,6 +72,11 @@ test(
         // # Disable bot account creation in the System Console
         await disableBotCreationInConsole(page);
 
+        // * The setting is saved on the server before the API call is made
+        await expect
+            .poll(async () => (await adminClient.getConfig()).ServiceSettings.EnableBotAccountCreation)
+            .toBe(false);
+
         // * Verify creating a bot through the API as the admin fails
         await expect(
             adminClient.createBot({

@@ -23,8 +23,8 @@ export function createRandomChannel(channelInput: ChannelInput): Channel {
         name: channelInput.name,
         display_name: channelInput.displayName,
         type: channelInput.type || 'O',
-        purpose: channelInput.type || '',
-        header: channelInput.type || '',
+        purpose: channelInput.purpose ?? '',
+        header: channelInput.header ?? '',
     };
 
     if (channelInput.unique) {

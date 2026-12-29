@@ -166,6 +166,26 @@ test('no license', {tag: ['@system_console', '@license_removal']}, async ({pw}) 
 });
 ```
 
+Specs that change a server-wide setting that could lock the admin out or break the specs after them if left behind
+carry a tag for that kind of change, as a literal string (the dispatcher reads tag strings, not constants):
+
+| Tag                              | Change                                    |
+| -------------------------------- | ----------------------------------------- |
+| `'@domain_restriction'`          | Team creation restricted to email domains |
+| `'@email_verification_required'` | Email verification required to log in     |
+| `'@signin_restriction'`          | Sign-in by username or email turned off   |
+| `'@mfa_enforcement'`             | Multi-factor authentication enforced      |
+| `'@license_removal'`             | License removed                           |
+
+CI dispatches them after every other spec, in the order of the table (`playwright-sort-last` in the dispatch
+workflows lists the same tags in the same order, and the dispatcher runs one group per tag in list order), so the
+change that can do the most damage if its restore fails runs last. A new kind of change gets its own tag and a place
+in that order. After every test carrying one of the settings tags, the `destructiveSafetyNet` fixture restores the
+lockout-risk settings through `mmctl --local`, and after a `'@license_removal'` test it puts the license back from
+`MM_LICENSE`, whether the test passed, failed or threw. Restore what the test changed in a `finally` block as well:
+settings the admin can no longer reach through the API (for example server-wide MFA enforcement) must be set and
+restored with `runMmctlLocal`, only around the step that needs them.
+
 #### Webhook sidecar
 
 `await pw.requireWebhook(request)` skips the test unless the webhook sidecar (interactive messages, dialogs, slash

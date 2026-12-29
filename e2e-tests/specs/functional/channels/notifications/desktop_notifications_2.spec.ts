@@ -27,9 +27,7 @@ test('MM-T885 Channel notifications: Desktop notifications mentions only', {tag:
     // # Go to the test channel and set its desktop notifications to mentions only
     await channelsPage.sidebarLeft.goToItem(testChannel.name);
     const notificationPreferences = await channelsPage.openChannelNotificationPreferences();
-    await notificationPreferences.container
-        .getByRole('radio', {name: 'Mentions, direct messages, and keywords only'})
-        .check();
+    await notificationPreferences.container.getByTestId('desktopNotification-mention').check();
     await notificationPreferences.save();
     await expect(notificationPreferences.container).not.toBeVisible();
 

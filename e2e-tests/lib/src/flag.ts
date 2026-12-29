@@ -90,11 +90,21 @@ export async function removeLicense() {
         'Skipping test - removing the license requires PW_USE_TESTCONTAINERS=true and the license in MM_LICENSE, so it can be restored',
     );
 
-    const {adminClient} = await getAdminClient();
-    await adminClient.removeLicense();
+    // MM_LICENSE overrides every other license source and is reloaded whenever caches are invalidated, so the
+    // removeLicense API alone leaves the server licensed: boot without it, then drop any license kept in the database.
+    await restartMattermostContainer({MM_LICENSE: ''});
 
-    const license = await adminClient.getClientLicenseOld();
-    expect(license.IsLicensed, 'Server should be unlicensed after removing the license').toBe('false');
+    try {
+        const {adminClient} = await getAdminClient();
+        await adminClient.removeLicense();
+
+        const license = await adminClient.getClientLicenseOld();
+        expect(license.IsLicensed, 'Server should be unlicensed after removing the license').toBe('false');
+    } catch (error) {
+        // Never leave the server unlicensed when the caller's try/finally has not started yet
+        await restoreLicense();
+        throw error;
+    }
 }
 
 /**
@@ -107,11 +117,27 @@ export async function restoreLicense() {
         'restoreLicense requires PW_USE_TESTCONTAINERS=true and MM_LICENSE',
     ).toBeTruthy();
 
-    await restartMattermostContainer({});
+    await restartMattermostContainer({}, ['MM_LICENSE']);
 
     const {adminClient} = await getAdminClient();
     const license = await adminClient.getClientLicenseOld();
     expect(license.IsLicensed, 'Server should be licensed again from MM_LICENSE').toBe('true');
+}
+
+/**
+ * Safety net for specs tagged '@license_removal': puts the license back from MM_LICENSE if the server was left
+ * unlicensed, for example by a failing test or a missing finally. No-op without Testcontainers and MM_LICENSE.
+ */
+export async function restoreLicenseIfRemoved() {
+    if (!testConfig.useTestContainers || !process.env.MM_LICENSE) {
+        return;
+    }
+
+    const {adminClient} = await getAdminClient();
+    const license = await adminClient.getClientLicenseOld();
+    if (license.IsLicensed === 'false') {
+        await restoreLicense();
+    }
 }
 
 export async function skipIfNoLicense() {

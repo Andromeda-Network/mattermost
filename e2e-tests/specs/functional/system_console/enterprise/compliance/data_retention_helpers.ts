@@ -115,7 +115,7 @@ export async function addTeamsToCustomPolicy(page: Page, teamNames: string[]) {
     await page.getByRole('button', {name: 'Add teams'}).click();
     for (const teamName of teamNames) {
         await page.getByRole('combobox', {name: 'Search and add teams'}).fill(teamName);
-        await page.locator('.team-info-block').first().click();
+        await page.locator('.team-info-block').filter({hasText: teamName}).first().click();
     }
     await submitSelectorModal(page);
 }
@@ -125,7 +125,7 @@ export async function addChannelsToCustomPolicy(page: Page, channelNames: string
     await page.getByRole('button', {name: 'Add channels'}).click();
     for (const channelName of channelNames) {
         await page.getByRole('combobox', {name: 'Search and add channels'}).fill(channelName);
-        await page.locator('.channel-info-block').first().click();
+        await page.locator('.channel-info-block').filter({hasText: channelName}).first().click();
     }
     await submitSelectorModal(page);
 }

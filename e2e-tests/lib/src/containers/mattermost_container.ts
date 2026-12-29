@@ -45,13 +45,13 @@ export function resolveMattermostBootEnv(extraEnv: Record<string, string> = {}):
         ...(testConfig.subpathMode ? {MM_SERVICESETTINGS_SITEURL: testConfig.subpathSiteURL} : {}),
         ...testConfig.serverEnv,
         ...extraEnv,
-        ...structuralEnv(),
+        ...structuralEnv(extraEnv),
     };
 }
 
 const POSTGRES_DSN = `postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_ALIAS}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable&connect_timeout=10&binary_parameters=yes`;
 
-function structuralEnv(): Record<string, string> {
+function structuralEnv(extraEnv: Record<string, string>): Record<string, string> {
     return {
         // Config lives in Postgres (DatabaseStore) rather than /mattermost/config/config.json, so
         // it survives restartMattermostContainer() and the upgrade swap instead of being reset to
@@ -61,7 +61,9 @@ function structuralEnv(): Record<string, string> {
         MM_SQLSETTINGS_DATASOURCE: POSTGRES_DSN,
         MM_EMAILSETTINGS_SMTPSERVER: INBUCKET_ALIAS,
         MM_EMAILSETTINGS_SMTPPORT: String(INBUCKET_SMTP_PORT),
-        ...(process.env.MM_LICENSE ? {MM_LICENSE: process.env.MM_LICENSE} : {}),
+        // The server lets MM_LICENSE override every other license source, so a spec can only drop the license by
+        // booting with MM_LICENSE set to '' (see removeLicense()); otherwise the env license always wins.
+        ...(process.env.MM_LICENSE ? {MM_LICENSE: extraEnv.MM_LICENSE ?? process.env.MM_LICENSE} : {}),
         // Replaces the baseline for this key: appends mock file-server hosts (host.docker.internal
         // and the bridge gateway IP, set by startStack() once the network is up).
         MM_SERVICESETTINGS_ALLOWEDUNTRUSTEDINTERNALCONNECTIONS: [

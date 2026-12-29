@@ -20,6 +20,9 @@ test('MM-T419 Desktop session expires when the focus is on the tab', {tag: '@aut
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('hello');
 
+    // # Record that the user was logged in, as the login form does, so a later forced logout reads as a session expiry
+    await page.evaluate(() => localStorage.setItem('was_logged_in', 'true'));
+
     // # From a separate session, an admin revokes all of the user's sessions
     await adminClient.revokeAllSessionsForUser(user.id);
 

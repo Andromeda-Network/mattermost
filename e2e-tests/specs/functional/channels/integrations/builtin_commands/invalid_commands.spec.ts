@@ -16,6 +16,20 @@ async function expectNonCommandError(scope: Locator, command: string) {
     await expect(scope.getByText('Click here to send as a message.')).toBeVisible();
 }
 
+/**
+ * Types an unknown slash command and presses Enter until the error is shown: the first Enter can be swallowed while
+ * the slash command autocomplete is still loading.
+ */
+async function submitUnknownCommand(input: Locator, scope: Locator, command: string) {
+    await input.fill(`/${command} `);
+    await expect(async () => {
+        await input.press('Enter');
+        await expect(scope.getByText(`Command with a trigger of '/${command}' not found.`)).toBeVisible({
+            timeout: 2000,
+        });
+    }).toPass({timeout: 20000});
+}
+
 async function expectNoNonCommandError(scope: Locator, command: string) {
     await expect(scope.getByText(`Command with a trigger of '/${command}' not found.`)).toHaveCount(0);
     await expect(scope.getByText('Click here to send as a message.')).toHaveCount(0);
@@ -28,12 +42,11 @@ async function expectNoNonCommandError(scope: Locator, command: string) {
 test('MM-T667 - Start message with slash and non-command', {tag: '@integrations'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
     const {channelsPage} = await gotoChannelAs(pw, user, team.name, 'off-topic');
-    const center = channelsPage.centerView.container;
+    const center = channelsPage.centerView.postCreate.container;
     const input = channelsPage.centerView.postCreate.input;
 
     // # Type an incorrect slash command and press enter
-    await input.fill(`/${incorrectCommand1} `);
-    await input.press('Enter');
+    await submitUnknownCommand(input, center, incorrectCommand1);
 
     // * The error is displayed and the center textbox keeps focus
     await expectNonCommandError(center, incorrectCommand1);
@@ -42,12 +55,11 @@ test('MM-T667 - Start message with slash and non-command', {tag: '@integrations'
     // # Backspace in the center textbox
     await input.press('Backspace');
 
-    // * The error disappears
-    await expectNoNonCommandError(center, incorrectCommand1);
+    // * The error stays while editing, so the text can still be sent as a message
+    await expectNonCommandError(center, incorrectCommand1);
 
     // # Type another incorrect slash command
-    await input.fill(`/${incorrectCommand2} `);
-    await input.press('Enter');
+    await submitUnknownCommand(input, center, incorrectCommand2);
 
     // * The error is displayed again
     await expectNonCommandError(center, incorrectCommand2);
@@ -55,13 +67,13 @@ test('MM-T667 - Start message with slash and non-command', {tag: '@integrations'
     // # Click the link to post the command as plain text
     await center.getByText('Click here to send as a message.').click();
 
-    // * The command is posted as plain text
+    // * The command is posted as plain text and the error is gone
     let lastPost = await channelsPage.getLastPost();
     await expect(lastPost.container.getByText(`/${incorrectCommand2}`)).toBeVisible();
+    await expectNoNonCommandError(center, incorrectCommand2);
 
     // # Post another incorrect command with a second enter press
-    await input.fill(`/${incorrectCommand3} `);
-    await input.press('Enter');
+    await submitUnknownCommand(input, center, incorrectCommand3);
     await expectNonCommandError(center, incorrectCommand3);
     await input.press('Enter');
 
@@ -88,8 +100,7 @@ test('MM-T668 Start reply with slash and non-command', {tag: '@integrations'}, a
     await rhs.postMessage(`reply ${pw.random.id()}`);
 
     // # Type an incorrect slash command in the RHS and press enter
-    await replyInput.fill(`/${incorrectCommand1} `);
-    await replyInput.press('Enter');
+    await submitUnknownCommand(replyInput, rhs.container, incorrectCommand1);
 
     // * The error is displayed in the RHS and the RHS textbox keeps focus
     await expectNonCommandError(rhs.container, incorrectCommand1);
@@ -99,12 +110,11 @@ test('MM-T668 Start reply with slash and non-command', {tag: '@integrations'}, a
     // # Backspace in the RHS textbox
     await replyInput.press('Backspace');
 
-    // * The error disappears
-    await expectNoNonCommandError(rhs.container, incorrectCommand1);
+    // * The error stays while editing, so the text can still be sent as a message
+    await expectNonCommandError(rhs.container, incorrectCommand1);
 
     // # Type another incorrect command, press enter, then press enter again
-    await replyInput.fill(`/${incorrectCommand2} `);
-    await replyInput.press('Enter');
+    await submitUnknownCommand(replyInput, rhs.container, incorrectCommand2);
     await expectNonCommandError(rhs.container, incorrectCommand2);
     await replyInput.press('Enter');
 
@@ -113,8 +123,7 @@ test('MM-T668 Start reply with slash and non-command', {tag: '@integrations'}, a
     await expect(lastReply.container.getByText(`/${incorrectCommand2}`)).toBeVisible();
 
     // # Type a third incorrect command and click the link to send it as a message
-    await replyInput.fill(`/${incorrectCommand3} `);
-    await replyInput.press('Enter');
+    await submitUnknownCommand(replyInput, rhs.container, incorrectCommand3);
     await expectNonCommandError(rhs.container, incorrectCommand3);
     await rhs.container.getByText('Click here to send as a message.').click();
 

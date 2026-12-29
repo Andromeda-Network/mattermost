@@ -27,7 +27,7 @@ async function setCustomTermsOfService(page: Page, text: string, {enable}: {enab
  */
 test(
     'MM-T1190 Appears after creating new account and verifying email address',
-    {tag: '@system_console'},
+    {tag: ['@system_console', '@email_verification_required']},
     async ({pw}) => {
         await pw.ensureLicense();
         await pw.skipIfNoLicense();
@@ -79,68 +79,72 @@ test(
  * @precondition
  * The server has a license that includes custom terms of service
  */
-test('MM-T1191 Repeated edits must be agreed to', {tag: '@system_console'}, async ({pw}) => {
-    await pw.ensureLicense();
-    await pw.skipIfNoLicense();
+test(
+    'MM-T1191 Repeated edits must be agreed to',
+    {tag: ['@system_console', '@email_verification_required']},
+    async ({pw}) => {
+        await pw.ensureLicense();
+        await pw.skipIfNoLicense();
 
-    const firstTOS = 'First custom terms of service';
-    const secondTOS = 'Second custom terms of service';
-    const {adminUser, adminClient, user, team} = await pw.initSetup();
-    const original = await adminClient.getConfig();
+        const firstTOS = 'First custom terms of service';
+        const secondTOS = 'Second custom terms of service';
+        const {adminUser, adminClient, user, team} = await pw.initSetup();
+        const original = await adminClient.getConfig();
 
-    try {
-        // # Start with email verification off and custom terms of service disabled
-        await adminClient.patchConfig({
-            EmailSettings: {RequireEmailVerification: false},
-            SupportSettings: {CustomTermsOfServiceEnabled: false},
-        });
+        try {
+            // # Start with email verification off and custom terms of service disabled
+            await adminClient.patchConfig({
+                EmailSettings: {RequireEmailVerification: false},
+                SupportSettings: {CustomTermsOfServiceEnabled: false},
+            });
 
-        // # Enable custom terms of service with the first text as admin
-        const {page: adminPage} = await pw.testBrowser.login(adminUser);
-        await setCustomTermsOfService(adminPage, firstTOS, {enable: true});
+            // # Enable custom terms of service with the first text as admin
+            const {page: adminPage} = await pw.testBrowser.login(adminUser);
+            await setCustomTermsOfService(adminPage, firstTOS, {enable: true});
 
-        // # Accept the terms as the admin
-        await adminPage.getByRole('button', {name: 'I Agree'}).click();
+            // # Accept the terms as the admin
+            await adminPage.getByRole('button', {name: 'I Agree'}).click();
 
-        // * Verify the admin is returned to the custom terms of service page
-        await expect(adminPage).toHaveURL(/\/admin_console\/compliance\/custom_terms_of_service/);
+            // * Verify the admin is returned to the custom terms of service page
+            await expect(adminPage).toHaveURL(/\/admin_console\/compliance\/custom_terms_of_service/);
 
-        // # Log in as the test user and open the team's town square
-        const {page} = await pw.testBrowser.login(user);
-        await page.goto(`/${team.name}/channels/town-square`);
+            // # Log in as the test user and open the team's town square
+            const {page} = await pw.testBrowser.login(user);
+            await page.goto(`/${team.name}/channels/town-square`);
 
-        // * Verify the first terms are shown
-        await expect(page.getByTestId('termsOfService')).toContainText(firstTOS);
+            // * Verify the first terms are shown
+            await expect(page.getByTestId('termsOfService')).toContainText(firstTOS);
 
-        // # Edit the terms as admin and save
-        await setCustomTermsOfService(adminPage, secondTOS, {enable: false});
+            // # Edit the terms as admin and save
+            await setCustomTermsOfService(adminPage, secondTOS, {enable: false});
 
-        // * Verify the admin is shown the new terms
-        await expect(adminPage.getByTestId('termsOfService')).toContainText(secondTOS);
+            // * Verify the admin is shown the new terms
+            await expect(adminPage.getByTestId('termsOfService')).toContainText(secondTOS);
 
-        // # Accept the terms as the admin
-        await adminPage.getByRole('button', {name: 'I Agree'}).click();
+            // # Accept the terms as the admin
+            await adminPage.getByRole('button', {name: 'I Agree'}).click();
 
-        // * Verify the admin is returned to the custom terms of service page
-        await expect(adminPage).toHaveURL(/\/admin_console\/compliance\/custom_terms_of_service/);
+            // * Verify the admin is returned to the custom terms of service page
+            await expect(adminPage).toHaveURL(/\/admin_console\/compliance\/custom_terms_of_service/);
 
-        // # Reload as the test user
-        await page.goto(`/${team.name}/channels/town-square`);
+            // # Reload as the test user
+            await page.goto(`/${team.name}/channels/town-square`);
 
-        // * Verify the new terms are shown
-        await expect(page.getByTestId('termsOfService')).toContainText(secondTOS);
+            // * Verify the new terms are shown
+            await expect(page.getByTestId('termsOfService')).toContainText(secondTOS);
 
-        // # Accept the terms
-        await page.getByRole('button', {name: 'I Agree'}).click();
+            // # Accept the terms
+            await page.getByRole('button', {name: 'I Agree'}).click();
 
-        // * Verify the user lands in the team's town square
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
-    } finally {
-        await adminClient.patchConfig({
-            EmailSettings: {RequireEmailVerification: original.EmailSettings.RequireEmailVerification},
-            SupportSettings: {
-                CustomTermsOfServiceEnabled: original.SupportSettings.CustomTermsOfServiceEnabled,
-            },
-        });
-    }
-});
+            // * Verify the user lands in the team's town square
+            await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
+        } finally {
+            await adminClient.patchConfig({
+                EmailSettings: {RequireEmailVerification: original.EmailSettings.RequireEmailVerification},
+                SupportSettings: {
+                    CustomTermsOfServiceEnabled: original.SupportSettings.CustomTermsOfServiceEnabled,
+                },
+            });
+        }
+    },
+);

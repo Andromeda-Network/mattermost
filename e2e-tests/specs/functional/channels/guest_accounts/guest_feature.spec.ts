@@ -35,16 +35,9 @@ test(
         const guestUser = await pw.createNewUserProfile(adminClient, {prefix: 'guest'});
         await adminClient.demoteUserToGuest(guestUser.id);
 
-        // # Start with guest accounts disabled
-        await setGuestConfig(adminClient, {enable: false});
+        // # Log in as the sysadmin (guest accounts are enabled, so the guest is active)
         const {page} = await pw.testBrowser.login(adminUser!);
-
-        // # Enable guest accounts in the System Console and save
-        await page.goto('/admin_console/authentication/guest_access');
-        await page.getByTestId('GuestAccountsSettings.Enabletrue').check();
         const saveButton = page.locator('#saveSetting');
-        await saveButton.click();
-        await expect(saveButton).toBeDisabled();
 
         // * The guest is listed as an active guest
         await checkUserListStatus(page, guestUser, 'Guest');

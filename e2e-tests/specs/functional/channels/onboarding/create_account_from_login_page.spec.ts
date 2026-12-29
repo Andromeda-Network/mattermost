@@ -12,7 +12,7 @@ import {expect, extractEmailLink, getRecentEmail, test} from '@mattermost/playwr
  */
 test(
     'MM-T400 Create account from login page link using email-password',
-    {tag: ['@authentication', '@onboarding']},
+    {tag: ['@authentication', '@onboarding', '@email_verification_required']},
     async ({pw}) => {
         const {adminClient, team} = await pw.initSetup();
         const page = pw.loginPage.page;

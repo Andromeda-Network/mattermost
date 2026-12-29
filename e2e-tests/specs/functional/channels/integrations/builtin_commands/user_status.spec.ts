@@ -14,8 +14,12 @@ async function verifyUserStatus(channelsPage: ChannelsPage, status: typeof away)
     const postCreate = channelsPage.centerView.postCreate;
 
     // # Type "/" and verify the suggestion list is visible
-    await postCreate.input.fill('/');
-    await expect(postCreate.suggestionList).toBeVisible();
+    // The composer can re-render right after a dialog closes, so retype the slash until the list is shown
+    await expect(async () => {
+        await postCreate.input.fill('');
+        await postCreate.input.fill('/');
+        await expect(postCreate.suggestionList).toBeVisible({timeout: 2000});
+    }).toPass({timeout: 20000});
 
     // # Post the slash command to change the user status
     await postCreate.input.pressSequentially(status.name);
@@ -86,6 +90,10 @@ test('MM-T674 /online', {tag: '@integrations'}, async ({pw}) => {
     const {adminClient, team, user} = await pw.initSetup();
     await adminClient.updateStatus({user_id: user.id, status: 'offline'});
     const {channelsPage} = await gotoChannelAs(pw, user, team.name, 'off-topic');
+
+    // # Stay offline when asked to switch to online
+    await channelsPage.page.getByRole('button', {name: 'Stay "Offline"'}).click();
+    await expect(channelsPage.page.getByRole('dialog')).not.toBeVisible();
 
     // # Run the status command and post a message
     // * The status is updated everywhere it is shown

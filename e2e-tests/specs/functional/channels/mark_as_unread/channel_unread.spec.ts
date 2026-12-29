@@ -12,19 +12,21 @@ import {expectSeparatorAbove, markAsUnreadFromMenu, postAs, setupUnreadChannels,
 test('MM-T256 Mark unread before a page of message in Channel', {tag: '@mark_as_unread'}, async ({pw}) => {
     const {team, user, otherUser, channelA, channelB} = await setupUnreadChannels(pw);
 
-    // # The main user posts the first messages and the other user logs in
+    // # The main user posts the first messages
     for (let index = 0; index < 5; index++) {
         await postAs(pw, user, channelA, `hello from current user: ${index}`);
-    }
-    const posts = [];
-    for (let index = 5; index < 40; index++) {
-        posts.push(await postAs(pw, user, channelA, `hello from current user: ${index}`));
     }
 
     // # Log in as the other user and switch to channel A
     const {channelsPage} = await pw.testBrowser.login(otherUser);
     await channelsPage.goto(team.name, channelA.name);
     await channelsPage.toBeVisible();
+
+    // # The main user posts a page of messages while the other user is viewing the channel
+    const posts = [];
+    for (let index = 5; index < 40; index++) {
+        posts.push(await postAs(pw, user, channelA, `hello from current user: ${index}`));
+    }
 
     // # Mark the post which is one page above from bottom as unread
     await markAsUnreadFromMenu(channelsPage, posts[0].id);

@@ -35,7 +35,7 @@ test('MM-21793 Invite and remove a bot within a group synced team', {tag: ldapGr
         const member = await adminClient.getTeamMember(team.id, profile.id);
         expect(member.team_id).toBe(team.id);
     }).toPass();
-    await adminClient.updateTeamMemberRoles(team.id, profile.id, ['team_user', 'team_admin']);
+    await adminClient.updateTeamMemberSchemeRoles(team.id, profile.id, true, true);
 
     // # Log in as the group synced user and open the invite dialog of the team
     const {channelsPage} = await pw.testBrowser.login(profile);

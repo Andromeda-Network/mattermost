@@ -11,12 +11,12 @@ test('MM-T888 Channel sidebar: More unreads', {tag: ['@channel', '@channel_setti
     const [otherUser] = await adminClient.createUsers(team.id, 1);
 
     // # Create 20 channels, alphabetically sorted, so the channel list is scrollable
-    const channelNames = Array.from({length: 20}, (_, index) => `scroll${index}`);
-    const firstName = channelNames[0];
-    const lastName = channelNames[channelNames.length - 1];
+    const channelNames = Array.from({length: 20}, (_, index) => `scroll${String(index).padStart(2, '0')}`);
+    const channelSlugs: string[] = [];
     const {client: otherUserClient} = await pw.makeClient(otherUser);
     for (const name of channelNames) {
         const channel = await adminClient.createPublicChannel(team.id, `channel-${name}`, name);
+        channelSlugs.push(channel.name);
         await adminClient.addToChannel(user.id, channel.id);
         await adminClient.addToChannel(otherUser.id, channel.id);
 
@@ -25,13 +25,16 @@ test('MM-T888 Channel sidebar: More unreads', {tag: ['@channel', '@channel_setti
     }
 
     const {channelsPage, page} = await pw.testBrowser.login(user);
+
+    // # Use a short viewport, so the 20 channels overflow the sidebar and it scrolls
+    await page.setViewportSize({width: 1280, height: 600});
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
     const sidebar = channelsPage.sidebarLeft.container;
     const scroller = sidebar.locator('.simplebar-content-wrapper');
-    const first = page.locator(`#sidebarItem_${firstName}`);
-    const last = page.locator(`#sidebarItem_${lastName}`);
+    const first = page.locator(`#sidebarItem_${channelSlugs[0]}`);
+    const last = page.locator(`#sidebarItem_${channelSlugs[channelSlugs.length - 1]}`);
     const topPill = page.locator('#unreadIndicatorTop');
     const bottomPill = page.locator('#unreadIndicatorBottom');
 

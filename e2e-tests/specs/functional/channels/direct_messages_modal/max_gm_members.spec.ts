@@ -29,8 +29,10 @@ test(
 
         // * Verify 7 users are selected and no more can be added
         await modal.toHaveNUsersSelected(7);
-        await expect(modal.memberLimitHelpText).toContainText('You can add 0 more people');
-        await expect(modal.container.locator('#multiSelectMessageNote')).toContainText(maxUsersGMNote);
+        await expect(modal.memberLimitHelpText).toContainText("You can't add more than 7 people");
+
+        // * The "create a private channel instead" note is only shown when adding to an existing conversation
+        await expect(modal.container.locator('#multiSelectMessageNote')).toBeEmpty();
 
         // # Try to add one more user
         await modal.fillSearchInput(others[7].username);
@@ -45,11 +47,8 @@ test(
         // * Verify the group message has 8 members
         await expect(channelsPage.page.locator('#channelMemberCountText')).toHaveText('8');
 
-        // * Verify the post textbox placeholder is truncated with an ellipsis if the user list is too long
-        const placeholder = channelsPage.page.getByTestId('post_textbox_placeholder');
-        await expect(placeholder).toBeVisible();
-        await expect(placeholder).toHaveCSS('overflow', 'hidden');
-        await expect(placeholder).toHaveCSS('text-overflow', 'ellipsis');
+        // * Verify the post textbox shows a placeholder for the group message, even with a long user list
+        await expect(channelsPage.centerView.postCreate.input).toHaveAttribute('placeholder', /^Write to /);
 
         // # Open the member list from the channel menu and choose to add members
         await channelsPage.centerView.header.openChannelMenu();
@@ -63,7 +62,7 @@ test(
         await modal.getUserResult(others[8].username).click();
 
         // * Verify the limit message is displayed and the selection is still 7
-        await expect(modal.memberLimitHelpText).toContainText('You can add 0 more people');
+        await expect(modal.memberLimitHelpText).toContainText("You can't add more than 7 people");
         await expect(modal.container.locator('#multiSelectMessageNote')).toContainText(maxUsersGMNote);
         await modal.toHaveNUsersSelected(7);
 

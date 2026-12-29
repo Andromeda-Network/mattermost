@@ -43,7 +43,8 @@ export default class ProfileModal {
         this.profileSettingsTab = new ProfileSettingsTab(container.getByRole('tabpanel', {name: 'Profile Settings'}));
         this.securityTab = new SecurityTab(container.getByRole('tabpanel', {name: 'Security'}));
 
-        this.closeButton = container.getByRole('button', {name: 'Close'});
+        // Scoped to the modal header: an open settings panel also has a Cancel button named "Close" in its aria tree
+        this.closeButton = container.locator('.GenericModal__close');
         this.saveButton = container.getByRole('button', {name: 'Save'});
         // getByTestId, not getByRole('button', {name: 'Cancel'}): a custom profile attribute whose
         // display name contains "Cancel" gives its own Edit button an accessible name like "Cancel

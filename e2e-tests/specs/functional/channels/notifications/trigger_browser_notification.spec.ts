@@ -61,7 +61,8 @@ test(
         expect(notifications).toHaveLength(1);
         expect(notifications[0].title).toBe('Direct Message');
         expect(notifications[0].body).toBe(`@@system-bot: ${TEST_NOTIFICATION_MESSAGE}`);
-        expect(notifications[0].tag).toBe(`@@system-bot: ${TEST_NOTIFICATION_MESSAGE}`);
+        // * The tag is an opaque post id, never the notification text
+        expect(notifications[0].tag).toMatch(/^[a-z0-9]{26}$/);
         expect(notifications[0].requireInteraction).toBe(false);
         expect(notifications[0].silent).toBe(false);
 

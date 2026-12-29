@@ -8,7 +8,7 @@ import {expect, extractEmailLink, getRecentEmail, test} from '@mattermost/playwr
  */
 test(
     'MM-T1764 requires email verification after it is enabled for an existing account',
-    {tag: '@authentication'},
+    {tag: ['@authentication', '@email_verification_required']},
     async ({pw}) => {
         const {adminClient, user} = await pw.initSetup();
 

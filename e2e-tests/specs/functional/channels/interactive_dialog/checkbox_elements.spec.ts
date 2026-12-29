@@ -154,7 +154,7 @@ test(
         await modal.locator('#appsModalSubmit').click();
 
         // * An error is shown on the group
-        await expect(group.locator('.error-text')).toBeVisible();
+        await expect(group.locator('div.error-text')).toBeVisible();
     },
 );
 

@@ -70,5 +70,5 @@ test('MM-T1397 Guest tag in search in:', {tag: '@guest_account'}, async ({pw}) =
     // * The guest user is suggested without a Guest tag
     const suggestion = page.locator('.suggestion-list__item').filter({hasText: guestUser.username});
     await expect(suggestion).toBeVisible();
-    await expect(suggestion.getByText('GUEST')).toHaveCount(0);
+    await expect(suggestion.getByText('GUEST', {exact: true})).toHaveCount(0);
 });

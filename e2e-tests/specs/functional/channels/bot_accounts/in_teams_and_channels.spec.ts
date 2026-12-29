@@ -70,7 +70,7 @@ async function inviteBotToTeam(
 /**
  * @objective Verify a bot can be added to a team from the invite people modal.
  */
-test('MM-T1814 Add a BOT to a team', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1814 Add a BOT to a team', {tag: ['@bot_accounts', '@domain_restriction']}, async ({pw}) => {
     const {team, bot, channelsPage} = await setup(pw);
 
     // # Invite the bot to the team
@@ -85,22 +85,26 @@ test('MM-T1814 Add a BOT to a team', {tag: '@bot_accounts'}, async ({pw}) => {
 /**
  * @objective Verify a bot can be added to a team that has email domain restrictions.
  */
-test('MM-T1815 Add a BOT to a team that has email restricted', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {team, bot, channelsPage} = await setup(pw);
+test(
+    'MM-T1815 Add a BOT to a team that has email restricted',
+    {tag: ['@bot_accounts', '@domain_restriction']},
+    async ({pw}) => {
+        const {team, bot, channelsPage} = await setup(pw);
 
-    // # Invite the bot to the team that restricts creation to a sample domain
-    await inviteBotToTeam(channelsPage, team, bot.username);
+        // # Invite the bot to the team that restricts creation to a sample domain
+        await inviteBotToTeam(channelsPage, team, bot.username);
 
-    // * Verify the system message in the channel
-    await expect(
-        channelsPage.centerView.postViews.filter({hasText: `@${bot.username} added to the team by you.`}),
-    ).toBeVisible();
-});
+        // * Verify the system message in the channel
+        await expect(
+            channelsPage.centerView.postViews.filter({hasText: `@${bot.username} added to the team by you.`}),
+        ).toBeVisible();
+    },
+);
 
 /**
  * @objective Verify a bot that is a team member can be added to a channel.
  */
-test('MM-T1816 Add a BOT to a channel', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1816 Add a BOT to a channel', {tag: ['@bot_accounts', '@domain_restriction']}, async ({pw}) => {
     const {adminClient, team, bot, channelsPage} = await setup(pw, 'a-chan');
 
     // # Add the bot to the team
@@ -113,7 +117,7 @@ test('MM-T1816 Add a BOT to a channel', {tag: '@bot_accounts'}, async ({pw}) => 
     await channelsPage.sidebarRight.addMembersButton.click();
     const addModal = channelsPage.getAddPeopleToChannelModal();
     await addModal.search(bot.username);
-    await expect(addModal.container.getByText(`@${bot.username}`)).toBeVisible();
+    await expect(addModal.container.getByText(bot.username).first()).toBeVisible();
     await channelsPage.page.keyboard.press('Enter');
     await addModal.addButton.click();
     await expect(addModal.container).not.toBeVisible();
@@ -127,26 +131,30 @@ test('MM-T1816 Add a BOT to a channel', {tag: '@bot_accounts'}, async ({pw}) => 
 /**
  * @objective Verify inviting a bot that is not on the team to a channel shows a message that the bot must join the team first.
  */
-test('MM-T1817 Add a BOT to a channel that is not on the Team', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {bot, channelsPage} = await setup(pw, 'a-chan');
+test(
+    'MM-T1817 Add a BOT to a channel that is not on the Team',
+    {tag: ['@bot_accounts', '@domain_restriction']},
+    async ({pw}) => {
+        const {bot, channelsPage} = await setup(pw, 'a-chan');
 
-    // # Invite the bot, which is not a team member, with the slash command
-    await channelsPage.postMessage(`/invite @${bot.username} `);
+        // # Invite the bot, which is not a team member, with the slash command
+        await channelsPage.postMessage(`/invite @${bot.username} `);
 
-    // * Verify the message in the channel
-    await expect(
-        channelsPage.centerView.postViews.filter({
-            hasText: `You can add @${bot.username} to this channel once they are members of`,
-        }),
-    ).toBeVisible();
-});
+        // * Verify the message in the channel
+        await expect(
+            channelsPage.centerView.postViews.filter({
+                hasText: `You can add @${bot.username} to this channel once they are members of`,
+            }),
+        ).toBeVisible();
+    },
+);
 
 /**
  * @objective Verify mentioning a bot that is a team member does not post an ephemeral message offering to add it to the channel.
  */
 test(
     'MM-T1818 No ephemeral post about Adding a bot to a channel When Bot is mentioned',
-    {tag: '@bot_accounts'},
+    {tag: ['@bot_accounts', '@domain_restriction']},
     async ({pw}) => {
         const {adminClient, team, bot, channelsPage} = await setup(pw, 'a-chan');
 

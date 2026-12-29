@@ -28,8 +28,9 @@ async function removeGuestFromChannel(
     await adminClient.removeFromChannel(guest.id, channel.id);
 
     if (verifyAlert) {
+        // The modal is rendered with role=none, so it is located by its content
         // * The guest is told they were removed from the channel
-        const modal = page.getByRole('dialog').filter({hasText: `Removed from ${channelDisplayName}`});
+        const modal = page.locator('.modal-content').filter({hasText: `Removed from ${channelDisplayName}`});
         await expect(modal.locator('#removeFromChannelModalLabel')).toHaveText(`Removed from ${channelDisplayName}`);
         await expect(modal).toContainText(`removed you from ${channelDisplayName}`);
         await modal.locator('#removedChannelBtn').click();
@@ -63,7 +64,11 @@ test('MM-T1360 Taken to login screen when removed from last channel', {tag: '@gu
 
     // # Remove the guest from all channels of the second team as a sysadmin
     await removeGuestFromChannel(page, adminClient, team2, guest, 'town-square', 'Town Square', true);
-    await removeGuestFromChannel(page, adminClient, team2, guest, 'off-topic', 'Off-Topic', true);
+
+    // * The guest is taken to the one channel left, where the next removal is shown
+    await expect(page).toHaveURL(new RegExp(`/${team2.name}/channels/off-topic`));
+    // The guest is sent to the other team right away when removed from the last channel of the team, without a modal
+    await removeGuestFromChannel(page, adminClient, team2, guest, 'off-topic', 'Off-Topic', false);
 
     // * The guest is redirected to the other team
     await expect(page).toHaveURL(new RegExp(`/${team1.name}/`));
@@ -73,6 +78,8 @@ test('MM-T1360 Taken to login screen when removed from last channel', {tag: '@gu
 
     // # Remove the guest from all channels of the first team as a sysadmin
     await channelsPage.sidebarLeft.goToItem('town-square');
+    await expect(page).toHaveURL(new RegExp(`/${team1.name}/channels/town-square`));
+    await channelsPage.toBeVisible();
     await removeGuestFromChannel(page, adminClient, team1, guest, 'town-square', 'Town Square', true);
     await removeGuestFromChannel(page, adminClient, team1, guest, 'off-topic', 'Off-Topic', false);
 

@@ -34,11 +34,17 @@ async function mockReviewApis(
     return submissions;
 }
 
-async function expectNoTrueUpReviewOnStatistics(page: Page) {
+async function expectNoTrueUpReviewOnStatistics(page: Page, {asAdmin = true}: {asAdmin?: boolean} = {}) {
     for (const path of STATISTICS_PAGES) {
         // # Go to the statistics page
         await page.goto(path);
-        await expect(page.getByTestId('admin-console-header')).toBeVisible();
+
+        // * Verify an admin reaches the statistics page, while a regular user is turned away from the System Console
+        if (asAdmin) {
+            await expect(page.getByTestId('admin-console-header')).toBeVisible();
+        } else {
+            await expect(page).not.toHaveURL(/\/admin_console/);
+        }
 
         // * Verify there is no True Up Review section or action
         await expect(page.getByText('True Up Review')).toHaveCount(0);
@@ -109,7 +115,7 @@ test('non-admin users do no see the true up review sections', {tag: '@system_con
     try {
         // # Visit the statistics pages as a regular user
         // * Verify the true up review sections are not shown on the statistics pages for a non-admin user
-        await expectNoTrueUpReviewOnStatistics(page);
+        await expectNoTrueUpReviewOnStatistics(page, {asAdmin: false});
     } finally {
         await restore();
     }

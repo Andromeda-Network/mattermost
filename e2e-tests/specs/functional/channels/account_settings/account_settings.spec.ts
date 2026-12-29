@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-test.describe('Account Settings', {tag: '@account_settings'}, () => {
+test.describe('Account Settings', {tag: ['@account_settings', '@email_verification_required']}, () => {
     /**
      * @objective Verify the Profile Settings modal opens from the user account menu.
      */
@@ -48,7 +48,7 @@ test.describe('Account Settings', {tag: '@account_settings'}, () => {
         const {restore} = await adminClient.patchConfig({EmailSettings: {RequireEmailVerification: true}});
         try {
             await adminClient.verifyUserEmailById(user.id);
-            const newUser = await adminClient.createUser(await pw.random.user('test'), '', '');
+            const newUser = await pw.createNewUserProfile(adminClient, {prefix: 'test'});
             await adminClient.addToTeam(team.id, newUser.id);
             await adminClient.verifyUserEmailById(newUser.id);
             await adminClient.createDirectChannel([user.id, newUser.id]);
@@ -60,8 +60,9 @@ test.describe('Account Settings', {tag: '@account_settings'}, () => {
 
             // # Update the email
             const oldEmail = user.email;
+            const newEmail = `new-${user.username}@example.com`;
             const profileModal = await channelsPage.openProfileModal();
-            await profileModal.changeEmail('test@example.com', user.password);
+            await profileModal.changeEmail(newEmail, user.password);
             await expect(profileModal.getSectionEditButton('email')).toBeVisible();
             await profileModal.closeModal();
 

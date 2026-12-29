@@ -50,7 +50,11 @@ export function getCustomStatusModal(page: Page) {
         // The picker renders in a portal outside the modal, which the open modal marks aria-hidden, so role and
         // name queries cannot see it. Locate it and its items by id.
         emojiPicker: page.locator('#emojiPicker'),
-        emojiPickerItem: (name: string) => page.locator('#emojiPicker').locator(`button[id="${name}"]`).first(),
+        emojiPickerItem: (name: string) =>
+            page
+                .locator('#emojiPicker')
+                .locator(`button[aria-label="${name.replaceAll('_', ' ')} emoji"]`)
+                .first(),
         emoji: (name: string) => modal.getByRole('button', {name: 'select an emoji'}).locator(emojiSelector(name)),
     };
 }
@@ -168,15 +172,27 @@ export function expiryRegExp(expiresAt: Date) {
 }
 
 /**
- * Makes the webapp see the current user as created `days` days ago. The server sets a user's create time itself
- * and ignores one sent on creation, and the "Update your status" call to action and the pulsating dot only show
- * for accounts older than 7 days, so the current-user response is rewritten. Call it before navigating, so the
- * page load picks it up.
+ * Makes the webapp see a user as created `days` days ago. The server sets a user's create time itself and ignores
+ * one sent on creation, and the "Update your status" call to action and the pulsating dot only show for accounts
+ * older than 7 days. The webapp keeps the current user in its profile store, which later user lookups (post
+ * authors, status, ids) overwrite, so every users API response that carries the user is rewritten. Call it before
+ * reloading, so the page load picks it up.
  */
-export async function backdateCurrentUser(page: Page, days: number) {
-    await page.route(/\/api\/v4\/users\/me$/, async (route) => {
+export async function backdateUser(page: Page, userId: string, days: number) {
+    const createAt = Date.now() - days * 24 * 60 * 60 * 1000;
+    await page.route(/\/api\/v4\/users(\/|\?|$)/, async (route) => {
         const response = await route.fetch();
-        const user = await response.json();
-        await route.fulfill({response, json: {...user, create_at: Date.now() - days * 24 * 60 * 60 * 1000}});
+        const contentType = response.headers()['content-type'] ?? '';
+        if (route.request().method() !== 'GET' || !contentType.includes('application/json')) {
+            await route.fulfill({response});
+            return;
+        }
+
+        const body = await response.json();
+        const rewrite = (item: unknown) => {
+            const isUser = Boolean(item) && typeof item === 'object' && (item as {id?: string}).id === userId;
+            return isUser ? {...(item as object), create_at: createAt} : item;
+        };
+        await route.fulfill({response, json: Array.isArray(body) ? body.map(rewrite) : rewrite(body)});
     });
 }

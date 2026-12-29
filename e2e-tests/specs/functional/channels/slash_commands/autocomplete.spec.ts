@@ -14,7 +14,8 @@ const jiraPlugin = {
     url: 'https://github.com/mattermost/mattermost-plugin-jira/releases/download/v3.0.1/jira-3.0.1.tar.gz',
 };
 
-const SITEURL_ERROR = 'is not a valid Mattermost SITEURL.';
+// Without a usable site URL the Jira plugin reports it, otherwise it fails to look up its Jira instances
+const JIRA_SETUP_ERROR = /is not a valid Mattermost SITEURL\.|instances\/v3: not found/;
 
 async function setupSlashCommandChannel(pw: PlaywrightExtended) {
     const {adminClient, user, team} = await pw.initSetup();
@@ -59,10 +60,10 @@ test(
         await page.locator('#suggestionList').getByText('info', {exact: true}).click();
         await input.press('Enter');
 
-        // * Verify the reply is ephemeral and reports the SITEURL error
+        // * Verify the reply is ephemeral and reports that the Jira plugin is not set up
         const post = channelsPage.centerView.postViews.last();
         await expect(post).toContainText('(Only visible to you)');
-        await expect(post).toContainText(SITEURL_ERROR);
+        await expect(post).toContainText(JIRA_SETUP_ERROR);
     },
 );
 
@@ -110,10 +111,10 @@ test(
         await input.press('Enter');
         await input.press('Enter');
 
-        // * Verify the reply is ephemeral and reports the SITEURL error
+        // * Verify the reply is ephemeral and reports that the Jira plugin is not set up
         const post = channelsPage.centerView.postViews.last();
         await expect(post).toContainText('(Only visible to you)');
-        await expect(post).toContainText(SITEURL_ERROR);
+        await expect(post).toContainText(JIRA_SETUP_ERROR);
     },
 );
 
@@ -213,7 +214,7 @@ test(
         await expect(page.getByText('Rename the channel')).toHaveCount(0);
         await expect(suggestionOptions(page)).toHaveCount(2);
         await expect(suggestionOptions(page).first().getByText('Execute Current Command')).toBeVisible();
-        await expect(list.getByText('[text]')).toBeVisible();
+        await expect(list.locator('.slash-command__title', {hasText: '[text]'})).toBeVisible();
     },
 );
 

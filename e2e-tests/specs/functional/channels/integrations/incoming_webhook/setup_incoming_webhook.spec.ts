@@ -56,7 +56,7 @@ test('MM-T2029 Setup for incoming webhook', {tag: ['@integrations', '@incoming_w
         await expect(page.getByTestId('copyText')).toBeVisible();
 
         // # Click Done
-        await page.getByRole('button', {name: 'Done'}).click();
+        await page.getByRole('link', {name: 'Done'}).click();
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
 
         // # Click back to the site name

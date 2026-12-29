@@ -10,6 +10,7 @@ import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib'
 import {
     addInvitee,
     closeInvitationResult,
+    newLoggedOutPage,
     openInviteModal,
     setupInviteTest,
     useGuestConfig,
@@ -96,7 +97,7 @@ test('MM-T1324 Invite Members - Team Link - New User', {tag: '@guest_account'}, 
     const {adminClient, team} = await setupInviteTest(pw, setGuestConfig);
 
     // # Visit the team invite link as a logged out user
-    const {page} = await pw.testBrowser.newPage();
+    const page = await newLoggedOutPage(pw);
     await page.goto(`/signup_user_complete/?id=${team.invite_id}`);
 
     // * The sign up options are shown
@@ -112,6 +113,7 @@ test('MM-T1324 Invite Members - Team Link - New User', {tag: '@guest_account'}, 
     await signupPage.emailInput.fill(`${username}@mattermost.com`);
     await signupPage.usernameInput.fill(username);
     await signupPage.passwordInput.fill(pw.newTestPassword());
+    await signupPage.termsAndPrivacyCheckBox.check();
     await signupPage.createAccountButton.click();
 
     // * The user is added to the invited team
@@ -134,7 +136,7 @@ test('MM-T1325 Invite Members - Team Link - Existing User', {tag: '@guest_accoun
     const otherTeam = await adminClient.createTeam(await pw.random.team('team', 'Team'));
 
     // # Visit the invite link of the other team as a logged out user and choose to log in
-    const {page} = await pw.testBrowser.newPage();
+    const page = await newLoggedOutPage(pw);
     await page.goto(`/signup_user_complete/?id=${otherTeam.invite_id}`);
     await new SignupPage(page).loginLink.click();
 

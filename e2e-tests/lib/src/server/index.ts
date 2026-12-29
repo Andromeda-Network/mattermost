@@ -6,7 +6,7 @@ export {PlaywrightClient4} from './playwright_client';
 export {createRandomChannel} from './channel';
 export {initSetup, getAdminClient} from './init';
 export {clearAdminLoginLockout, getAdminClientHealing} from './admin_lockout';
-export {clearAdminLockout} from './lockout';
+export {clearAdminLockout, restoreLockoutSettings} from './lockout';
 export {restorePendingConfigPatches} from './patch_config';
 export {disableCollapsedThreads, patchConfigWithRestore, withPatchedConfig} from './patch_config';
 export type {RestoreConfig} from './patch_config';

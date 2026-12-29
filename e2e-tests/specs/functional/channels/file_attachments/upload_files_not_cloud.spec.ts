@@ -67,12 +67,15 @@ test('MM-T346 Public link related to a deleted post should no longer open the fi
         await getFilePreviewModal(page).close();
 
         // # Delete the post with the attachment
+        const postId = await post.getId();
         await post.hover();
         await post.postMenu.openDotMenu();
         await channelsPage.postDotMenu.deleteMenuItem.click();
         await channelsPage.deletePostModal.toBeVisible();
         await channelsPage.deletePostModal.confirm();
-        await post.toBeDeleted();
+
+        // * The post is removed from the channel
+        await expect(channelsPage.centerView.postById(postId)).toHaveCount(0);
 
         // * Verify the link no longer exists in the system
         await expect.poll(async () => (await page.request.get(publicLink)).status()).toBe(404);

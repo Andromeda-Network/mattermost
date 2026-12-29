@@ -80,6 +80,11 @@ export default class LoginPage {
     }
 
     async goto(url = '/login') {
+        // A fresh browser context is sent to the "View in App / View in Browser" landing page before the login form
+        // unless it has already seen it
+        await this.page.addInitScript(() => {
+            window.localStorage.setItem('__landingPageSeen__', 'true');
+        });
         await this.page.goto(url, {waitUntil: 'domcontentloaded'});
     }
 

@@ -217,7 +217,7 @@ test('create file bookmark, and open preview', {tag: '@channel'}, async ({pw}) =
     await channelsPage.channelBookmarksBar.getBookmark(/small-image\.png/).click();
 
     // * The file preview names the file, the uploader, and the channel
-    const modal = page.locator('.file-preview-modal');
+    const modal = page.locator('.file-preview-modal.modal');
     await expect(modal.getByRole('heading', {name: 'small-image.png'})).toBeVisible();
     await expect(modal.locator('.file-preview-modal__file-details-user-name')).toHaveText(user.username);
     await expect(modal.locator('.file-preview-modal__channel')).toHaveText(`Shared in ~${channel.display_name}`);
@@ -259,7 +259,9 @@ test('create file bookmark, with emoji and custom title', {tag: '@channel'}, asy
 
     // * The custom title is the bookmark, and it still previews the file
     await channelsPage.channelBookmarksBar.getBookmark(/custom file title/).click();
-    await expect(page.locator('.file-preview-modal').getByRole('heading', {name: 'small-image.png'})).toBeVisible();
+    await expect(
+        page.locator('.file-preview-modal.modal').getByRole('heading', {name: 'small-image.png'}),
+    ).toBeVisible();
 });
 
 /**

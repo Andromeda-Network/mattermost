@@ -3,7 +3,7 @@
 
 import {downloadPluginBundle, expect, removePluginIfInstalled, test} from '@mattermost/playwright-lib';
 
-import {demoPlugin, pluginEnableToggleTestId, pluginSettingInputTestId} from './helpers';
+import {demoPlugin, pluginEnableToggleLabel, pluginEnableToggleTestId, pluginSettingInputTestId} from './helpers';
 
 const longTimeout = 5 * 60 * 1000;
 
@@ -93,7 +93,7 @@ test.describe('Plugins Management', () => {
             await expect(toggle).toHaveAttribute('aria-label', 'Disable plugin');
 
             // # Disable the plugin from the settings page
-            await toggle.click();
+            await pluginEnableToggleLabel(page, demoPlugin.id).click();
 
             // * It disables in place, without needing Save
             await expect(page.getByTestId('plugin-metadata-status')).toContainText('Not running');
@@ -101,7 +101,7 @@ test.describe('Plugins Management', () => {
             await expect(toggle).toHaveAttribute('aria-label', 'Enable plugin');
 
             // # Re-enable the plugin from the settings page
-            await toggle.click();
+            await pluginEnableToggleLabel(page, demoPlugin.id).click();
             await expect(page.getByTestId('plugin-metadata-status')).toContainText('Running');
 
             // # Uninstall the plugin from the settings page
@@ -139,7 +139,7 @@ test.describe('Plugins Management', () => {
 
             // # Attempt to disable the plugin while unsaved changes exist
             const toggle = page.getByTestId(pluginEnableToggleTestId(demoPlugin.id));
-            await toggle.click();
+            await pluginEnableToggleLabel(page, demoPlugin.id).click();
 
             // * The action is blocked with the expected warning and the plugin stays enabled
             await expect(page.getByText('Please save unsaved changes first')).toBeVisible();

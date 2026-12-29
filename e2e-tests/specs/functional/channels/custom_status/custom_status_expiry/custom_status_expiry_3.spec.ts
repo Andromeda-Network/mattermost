@@ -103,7 +103,7 @@ test(
         await modal.clearAfterButton.click();
 
         // * The expiry menu opens with all the default durations
-        await expect(modal.expiryMenu).toBeVisible();
+        await expect(modal.expiryMenu.locator('#expiry_menu_item_0')).toBeVisible();
         for (const [index, duration] of defaultDurations.entries()) {
             await expect(modal.expiryMenu.locator(`#expiry_menu_item_${index}`)).toHaveText(duration);
         }

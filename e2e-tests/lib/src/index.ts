@@ -85,6 +85,7 @@ export {
     withPatchedConfig,
     requireSubpathServer,
     runMmctl,
+    runMmctlLocal,
     ensureMmctl,
     upgradeServerImage,
     saveUpgradePhaseLogs,

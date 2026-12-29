@@ -64,7 +64,12 @@ function sendOAuthCredentials(app: OAuthApp, secret = app.client_secret) {
 
 /** Starts the OAuth handshake from the webhook server and allows the application. */
 async function startOAuthHandshake(page: Page) {
-    await page.goto(`${testConfig.webhookBaseUrl}/start_oauth`);
+    // The webhook server redirects to the authorize URL on the server's internal (container network) address,
+    // which the browser cannot resolve in CI, so rewrite it to the address the browser uses.
+    const response = await page.request.get(`${testConfig.webhookBaseUrl}/start_oauth`, {maxRedirects: 0});
+    const location = response.headers().location;
+    expect(location).toBeTruthy();
+    await page.goto(location.replace(testConfig.internalBaseURL, testConfig.baseURL));
     await page.getByRole('button', {name: 'Allow'}).click();
 }
 
@@ -102,9 +107,9 @@ test('MM-T646 OAuth 2.0 trusted', {tag: tags}, async ({pw, request}) => {
     await page.goto(`/${team.name}/integrations/oauth2-apps`);
     await page.locator('#addOauthApp').click();
 
-    // * Verify "Is Trusted" is not offered and Display Name is the first field
+    // * Verify "Is Trusted" is not offered and the Display Name field is shown
     await expect(page.getByText('Is Trusted')).toHaveCount(0);
-    await expect(page.locator('div.backstage-form > form > div').first()).toContainText('Display Name');
+    await expect(page.locator('div.backstage-form > form').getByText('Display Name', {exact: true})).toBeVisible();
 });
 
 /**
@@ -236,7 +241,7 @@ test('MM-T648_3 OAuth 2.0 Application - Post message using OAuth credentials', {
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is posted
-    await expect(channelsPage.centerView.container.getByText(message)).toBeVisible();
+    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
 });
 
 /**
@@ -273,10 +278,7 @@ test('MM-T649 Edit Oauth 2.0 Application', {tag: tags}, async ({pw, request}) =>
 
     // # Edit the description
     await item.getByRole('link', {name: 'Edit'}).click();
-    const description = admin.page.locator('#description');
-    if (!(await description.inputValue()).endsWith('Edited')) {
-        await description.pressSequentially('Edited');
-    }
+    await admin.page.locator('#description').fill(`${testApp}Edited`);
     await admin.page.locator('#saveOauthApp').click();
 
     // * Verify the description was edited
@@ -290,7 +292,7 @@ test('MM-T649 Edit Oauth 2.0 Application', {tag: tags}, async ({pw, request}) =>
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is posted
-    await expect(creator.channelsPage.centerView.container.getByText(message)).toBeVisible();
+    await expect(creator.channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
 });
 
 /**
@@ -381,7 +383,7 @@ test(
         await postWithOAuthCredentials(channel.id, message);
 
         // * Verify the message is posted
-        await expect(channelsPage.centerView.container.getByText(message)).toBeVisible();
+        await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
     },
 );
 
@@ -416,7 +418,7 @@ test('MM-T652 Regenerate Secret', {tag: tags}, async ({pw, request}) => {
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is posted
-    await expect(channelsPage.centerView.container.getByText(message)).toBeVisible();
+    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
 });
 
 /**

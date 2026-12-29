@@ -12,7 +12,7 @@ import {expect, extractEmailLink, getRecentEmail, test} from '@mattermost/playwr
  */
 test(
     'MM-T398 Use team invite link to sign up using email and password',
-    {tag: ['@authentication', '@onboarding']},
+    {tag: ['@authentication', '@onboarding', '@email_verification_required']},
     async ({pw}) => {
         const {adminClient, adminUser, team} = await pw.initSetup();
         const page = pw.loginPage.page;

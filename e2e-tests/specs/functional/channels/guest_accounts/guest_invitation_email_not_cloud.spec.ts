@@ -6,6 +6,7 @@ import {ChannelsPage, expect, getRecentEmail, SignupPage, test} from '@mattermos
 import {
     closeInvitationResult,
     inviteGuest,
+    newLoggedOutPage,
     setupInviteTest,
     useGuestConfig,
     verifyGuestInvitationEmail,
@@ -45,14 +46,14 @@ test('MM-T1340 Invite Guests - New User not in the system - join via email', {ta
     const invitationLink = verifyGuestInvitationEmail(invitation, {inviter: adminUser.username, team});
 
     // # Open the join link as a logged out user
-    const {page} = await pw.testBrowser.newPage();
+    const page = await newLoggedOutPage(pw);
     await page.goto(invitationLink);
 
     // # Create the guest account with a username and password (the email is pre-filled from the invite)
     const signupPage = new SignupPage(page);
     await signupPage.usernameInput.fill(username);
     await signupPage.passwordInput.fill(pw.newTestPassword());
-    await signupPage.termsAndPrivacyCheckBox.check({force: true});
+    await signupPage.termsAndPrivacyCheckBox.check();
     await signupPage.createAccountButton.click();
 
     // * The guest is taken into the app

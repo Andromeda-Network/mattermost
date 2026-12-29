@@ -43,6 +43,7 @@ export async function setupWebhookTestServer(
         data: {
             baseUrl: opts.mattermostBaseUrl,
             webhookBaseUrl,
+            webhookInternalUrl: testConfig.webhookInternalUrl,
             adminUsername: opts.adminUsername,
             adminPassword: opts.adminPassword,
         },

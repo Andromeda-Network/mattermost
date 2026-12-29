@@ -221,7 +221,7 @@ test(
             .click();
 
         // * The file preview modal opens on the PDF
-        const previewModal = page.locator('.file-preview-modal');
+        const previewModal = page.locator('.file-preview-modal.modal');
         await expect(previewModal).toBeVisible();
         await expect(page.locator('.file-preview-modal__file-name')).toContainText(PDF_NAME);
 

@@ -188,7 +188,7 @@ test('MM-T2521B - Dynamic select validation error handling', {tag: '@interactive
 
     // * The modal is still open and the required field shows an error
     await expect(modal).toBeVisible();
-    await expect(group(0).locator('.error-text')).toContainText('This field is required');
+    await expect(group(0).locator('div.error-text')).toContainText('This field is required');
 
     await closeAppsModal(page);
 });

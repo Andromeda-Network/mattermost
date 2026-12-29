@@ -8,6 +8,11 @@ import type {Team} from '@mattermost/types/teams';
 import {expect} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
+/** Narrows the paginated Bot Accounts list to the bots matching `text`, so a bot is on the first page however many exist. */
+export async function searchBotList(page: Page, text: string) {
+    await page.getByRole('searchbox', {name: 'Search Bot Accounts'}).fill(text);
+}
+
 /** The row of one bot in Integrations > Bot Accounts. */
 export function botRow(page: Page, fullDisplayName: string) {
     return page.locator('.backstage-list__item').filter({has: page.getByText(fullDisplayName, {exact: true})});
@@ -28,7 +33,7 @@ export async function createBotInteractive(page: Page, team: Team, username: str
     await page.locator('#saveBot').click();
 
     // * Verify the confirmation page
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/confirm$`), {timeout: 60000});
+    await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/confirm(\\?.*)?$`), {timeout: 60000});
 
     // * Verify the confirmation form and token
     const confirmation = page.locator('div.backstage-form');

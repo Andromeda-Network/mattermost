@@ -7,14 +7,14 @@ import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 import {submitBotForm} from './bot_helpers2';
 
 async function createBotViaUi(pw: PlaywrightExtended, tokensEnabled: boolean) {
-    const {adminClient, user, team} = await pw.initSetup();
+    const {adminClient, adminUser, team} = await pw.initSetup();
     const patched = await adminClient.patchConfig({ServiceSettings: {EnableUserAccessTokens: tokensEnabled}});
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
-        // # Send a message then go to the bot integrations page
+        // # Send a message as the system admin (only admins see Integrations) then go to the bot integrations page
         await channelsPage.postMessage('hello');
         const menu = await channelsPage.globalHeader.openSwitchProductMenu();
         await menu.openIntegrations();

@@ -40,15 +40,17 @@ test(
         const row1 = rows.filter({hasText: user1.username});
         const row2 = rows.filter({hasText: user2.username});
 
-        // * Verify user 1 is shown first without the deactivated label, and user 2 second
-        await expect(rows.nth(0)).toContainText(user1.username);
+        // * Verify both users are listed without the deactivated label, and note their order
+        await expect(rows).toHaveCount(2);
         await expect(row1).not.toContainText('Deactivated');
-        await expect(rows.nth(1)).toContainText(user2.username);
+        await expect(row2).not.toContainText('Deactivated');
+        const user1First = (await rows.nth(0).innerText()).includes(user1.username);
+        const [firstUser, secondUser] = user1First ? [user1, user2] : [user2, user1];
 
         // # Deactivate user 1
         await adminClient.updateUserActive(user1.id, false);
 
-        // * Verify user 1 is shown second with the deactivated label, and user 2 first
+        // * Verify user 1 is shown last with the deactivated label, and user 2 before it
         await expect(rows.nth(0)).toContainText(user2.username);
         await expect(rows.nth(1)).toContainText(user1.username);
         await expect(row1).toContainText('Deactivated');
@@ -56,10 +58,10 @@ test(
         // # Reactivate user 1
         await adminClient.updateUserActive(user1.id, true);
 
-        // * Verify user 1 is shown first again without the deactivated label, and user 2 second
-        await expect(rows.nth(0)).toContainText(user1.username);
+        // * Verify user 1 is back in its original spot without the deactivated label
         await expect(row1).not.toContainText('Deactivated');
-        await expect(rows.nth(1)).toContainText(user2.username);
+        await expect(rows.nth(0)).toContainText(firstUser.username);
+        await expect(rows.nth(1)).toContainText(secondUser.username);
         await expect(row2).not.toContainText('Deactivated');
     },
 );

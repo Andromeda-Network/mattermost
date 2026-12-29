@@ -57,7 +57,7 @@ const notFoundCases = [
         title: 'should display correct message when slash command not found',
         section: 'slashCommands',
         add: 'addSlashCommand',
-        message: 'No commands match',
+        message: 'No slash commands match',
         create: async (page: Page) => {
             await page.locator('#trigger').fill(`test-trigger${Date.now()}`);
             await page.locator('#url').fill('https://dummy');
@@ -164,17 +164,21 @@ test('MM-T570 Integration Page titles are bolded', {tag: tags}, async ({pw}) => 
         await menu.openIntegrations();
         await page.locator('.integration-option__title').filter({hasText: 'Incoming Webhooks'}).click();
 
-        // * Each section's item name is bold, except for slash commands
+        // * Each section's item name is bold (semibold or heavier; the font weight is a variable value), except for slash commands
         const expectations = [
-            {title: 'Incoming Webhooks', weight: '600'},
-            {title: 'Outgoing Webhooks', weight: '600'},
-            {title: 'Slash Commands', weight: '400'},
-            {title: 'OAuth 2.0 Applications', weight: '600'},
-            {title: 'Bot Accounts', weight: '600'},
+            {title: 'Incoming Webhooks', bold: true},
+            {title: 'Outgoing Webhooks', bold: true},
+            {title: 'Slash Commands', bold: false},
+            {title: 'OAuth 2.0 Applications', bold: true},
+            {title: 'Bot Accounts', bold: true},
         ];
-        for (const {title, weight} of expectations) {
+        for (const {title, bold} of expectations) {
             await page.locator('.section-title__text').filter({hasText: title}).click();
-            await expect(page.locator('.item-details__name').first()).toHaveCSS('font-weight', weight);
+            const name = page.locator('.item-details__name').first();
+            await expect(name).toBeVisible();
+            await expect
+                .poll(async () => name.evaluate((el) => parseInt(getComputedStyle(el).fontWeight, 10) >= 600))
+                .toBe(bold);
         }
     } finally {
         await restore();
@@ -196,7 +200,7 @@ async function openAddSlashCommand(
     await expect(page).toHaveURL(/\/integrations/);
 
     // # Open the Slash Commands directory
-    await page.locator('.integrations-list').getByText('Slash Commands').click({force: true});
+    await page.locator('.integrations-list').getByText('Slash Commands', {exact: true}).click({force: true});
     await expect(page).toHaveURL(/\/integrations\/commands/);
 
     // # Click Add Slash Command

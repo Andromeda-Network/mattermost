@@ -14,6 +14,9 @@ test(
     'MM-T642 Attachment does not collapse',
     {tag: ['@channels', '@incoming_webhook', '@integrations']},
     async ({pw}) => {
+        // # Render attachments with the legacy attachment components, which these assertions target
+        await pw.ensureFeatureFlag('MmBlocksEnabled', false);
+
         const {adminClient, team, user} = await pw.initSetup();
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const webhook = await adminClient.createIncomingWebhook({

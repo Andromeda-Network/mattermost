@@ -5,13 +5,14 @@ import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createBot} from './bot_helpers2';
-import {botRow, createBotInteractive} from './bot_list_helpers';
+import {botRow, createBotInteractive, searchBotList} from './bot_list_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     const {adminClient, adminUser, team} = await pw.initSetup();
     const bot = await createBot(adminClient, pw.random.id());
     const {page} = await pw.testBrowser.login(adminUser);
     await page.goto(`/${team.name}/integrations/bots`);
+    await searchBotList(page, bot.username);
     return {team, bot, page, row: botRow(page, bot.fullDisplayName)};
 }
 
@@ -160,7 +161,7 @@ test('MM-T1848 Delete Token', {tag: '@bot_accounts'}, async ({pw}) => {
     await expect(row.getByText(/Token ID:/)).toBeVisible();
 
     // # Delete the token and confirm
-    await row.getByRole('button', {name: 'Delete'}).click();
+    await row.getByRole('link', {name: 'Delete'}).click();
     await page.locator('#confirmModalButton').click();
 
     // * Verify the token is no longer listed

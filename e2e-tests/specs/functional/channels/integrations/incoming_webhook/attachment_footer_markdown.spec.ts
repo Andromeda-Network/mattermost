@@ -7,6 +7,9 @@ import {expect, test, sendIncomingWebhook} from '@mattermost/playwright-lib';
 const tags = ['@channels', '@incoming_webhook', '@integrations'];
 
 async function setup(pw: PlaywrightExtended) {
+    // # Render attachments with the legacy attachment components, which these assertions target
+    await pw.ensureFeatureFlag('MmBlocksEnabled', false);
+
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.getChannelByName(team.id, 'town-square');
     const webhook = await adminClient.createIncomingWebhook({

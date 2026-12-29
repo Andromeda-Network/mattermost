@@ -6,34 +6,38 @@ import {expect, test} from '@mattermost/playwright-lib';
 /**
  * @objective Verify the create-account link is hidden and signup is blocked when user creation is disabled.
  */
-test('MM-T1753 hides signup when user creation is disabled', {tag: '@authentication'}, async ({pw}) => {
-    const {adminClient} = await pw.initSetup();
+test(
+    'MM-T1753 hides signup when user creation is disabled',
+    {tag: ['@authentication', '@domain_restriction']},
+    async ({pw}) => {
+        const {adminClient} = await pw.initSetup();
 
-    await adminClient.patchConfig({
-        TeamSettings: {EnableUserCreation: false},
-        LdapSettings: {Enable: false},
-    });
+        await adminClient.patchConfig({
+            TeamSettings: {EnableUserCreation: false},
+            LdapSettings: {Enable: false},
+        });
 
-    await pw.hasSeenLandingPage();
-    await pw.loginPage.goto();
-    await pw.loginPage.toBeVisible();
+        await pw.hasSeenLandingPage();
+        await pw.loginPage.goto();
+        await pw.loginPage.toBeVisible();
 
-    // * Verify the create-account link is hidden
-    await expect(pw.loginPage.createAccountLink).toBeHidden();
+        // * Verify the create-account link is hidden
+        await expect(pw.loginPage.createAccountLink).toBeHidden();
 
-    // # Visit the signup page directly
-    await pw.signupPage.goto();
+        // # Visit the signup page directly
+        await pw.signupPage.goto();
 
-    // * Verify no sign-in methods are offered
-    await expect(pw.signupPage.noSignInMethods).toBeVisible();
-});
+        // * Verify no sign-in methods are offered
+        await expect(pw.signupPage.noSignInMethods).toBeVisible();
+    },
+);
 
 /**
  * @objective Verify signup from the login page is rejected for a disallowed domain.
  */
 test(
     'MM-T1754 rejects login-page signup when the email domain is not allowed',
-    {tag: '@authentication'},
+    {tag: ['@authentication', '@domain_restriction']},
     async ({pw}) => {
         const {adminClient} = await pw.initSetup();
 
@@ -68,32 +72,36 @@ test(
 /**
  * @objective Verify inviting an email outside the allowed domains is rejected.
  */
-test('MM-T1755 rejects an email invite outside the allowed domains', {tag: '@authentication'}, async ({pw}) => {
-    const {adminClient, user, team} = await pw.initSetup();
+test(
+    'MM-T1755 rejects an email invite outside the allowed domains',
+    {tag: ['@authentication', '@domain_restriction']},
+    async ({pw}) => {
+        const {adminClient, user, team} = await pw.initSetup();
 
-    await adminClient.patchConfig({
-        EmailSettings: {RequireEmailVerification: false},
-        ServiceSettings: {EnableEmailInvitations: true},
-        TeamSettings: {RestrictCreationToDomains: 'test.com', EnableUserCreation: true},
-    });
+        await adminClient.patchConfig({
+            EmailSettings: {RequireEmailVerification: false},
+            ServiceSettings: {EnableEmailInvitations: true},
+            TeamSettings: {RestrictCreationToDomains: 'test.com', EnableUserCreation: true},
+        });
 
-    const {channelsPage} = await pw.testBrowser.login(user);
-    await channelsPage.goto(team.name, 'town-square');
-    await channelsPage.toBeVisible();
+        const {channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
 
-    // # Invite an email that is not on the allow list
-    await channelsPage.sidebarLeft.teamMenuButton.click();
-    await channelsPage.teamMenu.clickInvitePeople();
-    const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
-    await inviteModal.toBeVisible();
-    await inviteModal.inviteByEmail(`test-${pw.random.id()}@mattermost.com`);
+        // # Invite an email that is not on the allow list
+        await channelsPage.sidebarLeft.teamMenuButton.click();
+        await channelsPage.teamMenu.clickInvitePeople();
+        const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
+        await inviteModal.toBeVisible();
+        await inviteModal.inviteByEmail(`test-${pw.random.id()}@mattermost.com`);
 
-    const invitedModal = await channelsPage.getMembersInvitedModal(team.display_name);
-    await invitedModal.toBeVisible();
+        const invitedModal = await channelsPage.getMembersInvitedModal(team.display_name);
+        await invitedModal.toBeVisible();
 
-    // * Verify the invite is rejected for the disallowed domain
-    await expect(invitedModal.notSentSection).toBeVisible();
-    expect(await invitedModal.getNotSentResultReason()).toContain(
-        'The following email addresses do not belong to an accepted domain',
-    );
-});
+        // * Verify the invite is rejected for the disallowed domain
+        await expect(invitedModal.notSentSection).toBeVisible();
+        expect(await invitedModal.getNotSentResultReason()).toContain(
+            'The following email addresses do not belong to an accepted domain',
+        );
+    },
+);

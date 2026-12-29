@@ -9,7 +9,7 @@ const invalidUsernameError =
 
 async function openUsernameEditor(pw: PlaywrightExtended) {
     const {adminClient, team, user} = await pw.initSetup();
-    const otherUser = await adminClient.createUser(await pw.random.user('other'), '', '');
+    const otherUser = await pw.createNewUserProfile(adminClient, {prefix: 'other'});
     await adminClient.addToTeam(team.id, otherUser.id);
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
@@ -120,8 +120,11 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         const {profileModal} = await openUsernameEditor(pw);
 
         for (const username of ['all', 'channel', 'here', 'matterbot']) {
-            // # Enter a reserved username
+            // # Enter a reserved username. Focus first: the input moves the caret to the end when it gains
+            // focus, which would turn fill()'s select-all into an append on later iterations.
+            await profileModal.usernameInput.focus();
             await profileModal.usernameInput.fill(username);
+            await expect(profileModal.usernameInput).toHaveValue(username);
             await profileModal.usernameInput.blur();
 
             // * Error is shown

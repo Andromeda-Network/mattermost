@@ -194,5 +194,5 @@ test('Verify Guest Badge not displayed in Search Autocomplete', {tag: '@guest_ac
     // * The guest is suggested without the Guest badge
     const suggestion = page.locator('.suggestion-list__item').filter({hasText: guest.username});
     await expect(suggestion).toBeVisible();
-    await expect(suggestion.getByText('GUEST')).toHaveCount(0);
+    await expect(suggestion.getByText('GUEST', {exact: true})).toHaveCount(0);
 });

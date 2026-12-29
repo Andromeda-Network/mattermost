@@ -4,7 +4,6 @@
 import type {Page} from '@playwright/test';
 
 import {
-    escapeRegExp,
     expect,
     patchConfigWithRestore,
     setupFileServer,
@@ -36,16 +35,16 @@ async function editFirstCommand(page: Page, teamName: string) {
     await page.locator('.backstage-list .backstage-list__item').first().getByText('Edit', {exact: true}).click();
 }
 
-async function deleteFirstCommand(page: Page, teamName: string, commandTrigger: string) {
+async function deleteCommand(page: Page, teamName: string, commandTrigger: string) {
     // # Open the slash commands page
     await page.goto(`/${teamName}/integrations/commands/installed`);
-    const firstItem = page.locator('.backstage-list .backstage-list__item').first();
+    const item = page.locator('.backstage-list .backstage-list__item').filter({hasText: `- /${commandTrigger}`});
 
-    // * The first command is the expected one
-    await expect(firstItem.getByText(`- /${commandTrigger}`)).toBeVisible();
+    // * The command is listed
+    await expect(item).toHaveCount(1);
 
     // # Delete it
-    await firstItem.getByText('Delete', {exact: true}).click();
+    await item.getByText('Delete', {exact: true}).click();
     await page.locator('#confirmModalButton').click();
 
     // * It no longer shows in the list
@@ -92,29 +91,31 @@ test.describe('Slash commands', () => {
         await runSlashCommand(channelsPage, team.name, `messages/@${otherUser.username}`, dmTrigger);
 
         // # Cleanup commands
-        await deleteFirstCommand(page, team.name, dmTrigger);
-        await deleteFirstCommand(page, team.name, gmTrigger);
+        await deleteCommand(page, team.name, dmTrigger);
+        await deleteCommand(page, team.name, gmTrigger);
     });
 
     /**
-     * @objective Verify a user without management rights sees but cannot edit or delete another user's slash command.
+     * @objective Verify a user who can only manage their own slash commands does not get to see, edit or delete another user's slash command.
      */
     test("MM-T696 Can't delete other user's slash command", {tag: '@integrations'}, async ({pw}) => {
         const {adminClient, team, user} = await setup(pw);
 
-        // # Create a command as admin and let all users manage slash commands
+        // # Create a command as admin and let all users manage their own slash commands
         await createCommand(adminClient, team.id, trigger, 'http://dot.com');
         const role = await adminClient.getRoleByName('system_user');
         await adminClient.patchRole(role.id, {
-            permissions: [...role.permissions, 'manage_slash_commands'],
+            permissions: [...role.permissions, 'manage_own_slash_commands'],
         });
 
         // # Log in as another user and open the slash commands page
         const {page} = await pw.testBrowser.login(user);
         await page.goto(`/${team.name}/integrations/commands/installed`);
 
-        // * The command exists but cannot be edited or deleted
-        await expect(page.getByText(`/${trigger}`).first()).toBeVisible();
+        // * The page loads, and the command of the other user is not listed so it cannot be edited or deleted
+        await expect(page.getByRole('heading', {name: 'Slash Commands'})).toBeVisible();
+        await expect(page.getByText('Slash commands could not be loaded')).toHaveCount(0);
+        await expect(page.getByText(`/${trigger}`)).toHaveCount(0);
         await expect(page.getByText('Edit', {exact: true})).toHaveCount(0);
         await expect(page.getByText('Delete', {exact: true})).toHaveCount(0);
     });
@@ -127,7 +128,7 @@ test.describe('Slash commands', () => {
         await createCommand(adminClient, team.id, trigger, 'http://dot.com');
 
         // # Delete the command
-        await deleteFirstCommand(page, team.name, trigger);
+        await deleteCommand(page, team.name, trigger);
 
         // # Run the command
         await channelsPage.goto(team.name, 'town-square');
@@ -193,12 +194,9 @@ test.describe('Slash commands', () => {
             await channelsPage.toBeVisible();
             await channelsPage.centerView.postMessage(`/${trigger} `);
 
-            // * The last post uses the proxied override icon
+            // * The last post uses the override icon
             const lastPost = await channelsPage.getLastPost();
-            await expect(lastPost.profileIcon.locator('img').first()).toHaveAttribute(
-                'src',
-                new RegExp(`/api/v4/image\\?url=${escapeRegExp(encodeURIComponent(iconURL))}$`),
-            );
+            await expect(lastPost.profileIcon.locator('img').first()).toHaveAttribute('src', iconURL);
         } finally {
             await restore();
         }

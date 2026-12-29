@@ -50,11 +50,10 @@ test(
             // * The message was posted
             const post = await channelsPage.centerView.getPostByText('Hey attachments');
 
-            // * The embedded image renders through the image proxy and actually loads
-            const encodedUrl = `${testConfig.baseURL}/api/v4/image?url=${encodeURIComponent(url)}`;
+            // * The embedded image renders from its full long URL and actually loads
             const image = post.container.getByLabel('file thumbnail');
             await expect(image).toBeVisible();
-            await expect(image).toHaveAttribute('src', encodedUrl);
+            await expect(image).toHaveAttribute('src', url);
             await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
             // # Expand the post with the Show more button

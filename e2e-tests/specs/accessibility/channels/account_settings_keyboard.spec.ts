@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import type {Locator, Page} from '@playwright/test';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 type Setting = {key: string; label: string};
@@ -24,6 +24,7 @@ const securitySettings: Setting[] = [
     {key: 'mfa', label: 'Multi-factor Authentication'},
 ];
 
+// Reply notifications is not rendered while collapsed reply threads are enabled
 const notificationSettings: Setting[] = [
     {key: 'desktopAndMobile', label: 'Desktop and mobile notifications'},
     {key: 'desktopNotificationSound', label: 'Desktop notification sounds'},
@@ -31,7 +32,6 @@ const notificationSettings: Setting[] = [
     {key: 'channelMentionAutoFollow', label: 'Auto-follow threads on channel-wide mentions'},
     {key: 'keywordsAndMentions', label: 'Keywords that trigger notifications'},
     {key: 'keywordsAndHighlight', label: 'Keywords that get highlighted (without notifications)'},
-    {key: 'replyNotifications', label: 'Reply notifications'},
 ];
 
 const displaySettings: Setting[] = [
@@ -41,6 +41,7 @@ const displaySettings: Setting[] = [
     {key: 'availabilityStatus', label: 'Show online availability on profile images'},
     {key: 'lastactive', label: 'Share last active time'},
     {key: 'timezone', label: 'Timezone'},
+    {key: 'linkpreview', label: 'Website Link Previews'},
     {key: 'collapse', label: 'Default Appearance of Image Previews'},
     {key: 'message_display', label: 'Message Display'},
     {key: 'wysiwygEditor', label: 'Rich text editing'},
@@ -57,8 +58,16 @@ const sidebarSettings: Setting[] = [
     {key: 'limitVisibleGMsDMs', label: 'Number of direct messages to show'},
 ];
 
-async function verifySettings(page: Page, container: Locator, settings: Setting[]) {
+async function verifySettings(page: Page, container: Locator, settings: Setting[], extraFieldsAllowed = 0) {
     for (const setting of settings) {
+        // # Tab past custom profile attribute fields the server may add between the standard ones
+        for (let skipped = 0; skipped < extraFieldsAllowed; skipped++) {
+            if (await page.locator(`#${setting.key}Edit`).evaluate((el) => el === document.activeElement)) {
+                break;
+            }
+            await page.keyboard.press('Tab');
+        }
+
         // * The focus is on the section's Edit button, which is labelled by the section title
         await expect(page.locator(`#${setting.key}Edit`)).toBeFocused();
         await expect(container.getByText(setting.label, {exact: true}).first()).toBeVisible();
@@ -70,12 +79,7 @@ async function setup(pw: PlaywrightExtended) {
     const {adminClient, team, user} = await pw.initSetup();
 
     // # Enable MFA and disable SAML, restoring the values found afterwards
-    const config = await adminClient.getConfig();
-    const original = {
-        ServiceSettings: {EnableMultifactorAuthentication: config.ServiceSettings.EnableMultifactorAuthentication},
-        SamlSettings: {Enable: config.SamlSettings.Enable},
-    };
-    await adminClient.patchConfig({
+    const restore = await patchConfigWithRestore(adminClient, {
         ServiceSettings: {EnableMultifactorAuthentication: true},
         SamlSettings: {Enable: false},
     });
@@ -85,7 +89,7 @@ async function setup(pw: PlaywrightExtended) {
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('hello');
 
-    return {channelsPage, page, restore: () => adminClient.patchConfig(original)};
+    return {channelsPage, page, restore};
 }
 
 test.describe('Accessibility Support in different sections in Settings and Profile Dialog', () => {
@@ -139,7 +143,7 @@ test.describe('Accessibility Support in different sections in Settings and Profi
                 // * Focus goes to the individual fields in the Profile section
                 await profileContainer.getByRole('tab', {name: 'profile settings'}).click();
                 await page.keyboard.press('Tab');
-                await verifySettings(page, profileContainer, profileSettings);
+                await verifySettings(page, profileContainer, profileSettings, 3);
 
                 // * Focus goes to the individual fields in the Security section
                 await profileContainer.getByRole('tab', {name: 'security'}).click();

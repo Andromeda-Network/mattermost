@@ -138,9 +138,12 @@ themselves at `max_specs: "100"` on 10 workers, and Test System IO's `dispatch-b
   from-version of one run uses the same window.
 - **Always included.** Specs a PR adds or renames (read from the base repository's API) and, for the subpath run, the
   `specs/functional/subpath/` specs. They count against the 100.
-- **Order.** `duration-base-branch` is off. Specs tagged `@license_removal` (they remove the server license and restore it
-  from `MM_LICENSE`) dispatch last (`playwright-sort-last`). The action reads literal tag strings, so specs write
-  `'@license_removal'`, not a constant. A capped run can leave them out unless the window picks them.
+- **Order.** `duration-base-branch` is off. Specs that change a server-wide setting that could lock the admin out or
+  break later specs, or that remove the license, carry a tag for that kind of change and dispatch last
+  (`playwright-sort-last`), one group per tag in list order, least disruptive first: `@domain_restriction`,
+  `@email_verification_required`, `@signin_restriction`, `@mfa_enforcement`, `@license_removal`. The action reads
+  literal tag strings, so specs write the tag, not a constant. A capped run can leave them out unless the window
+  picks them. Each of those tests also has its settings restored after it, pass or fail (`e2e-tests/lib/README.md`).
 - **Pin.** `dispatch-begin` is pinned to a commit of mattermost-test-system-io PR #175 (`TODO-ON-MERGE` in the template
   and the rolling-upgrades template): replace it with the merge commit when that PR merges.
 

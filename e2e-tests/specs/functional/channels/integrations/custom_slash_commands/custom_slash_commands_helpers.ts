@@ -60,9 +60,14 @@ export async function runSlashCommand(
     // # Go to the channel and run the command
     await channelsPage.page.goto(`/${teamName}/${channelPath}`);
     await channelsPage.toBeVisible();
-    await channelsPage.centerView.postCreate.input.fill(`/${trigger}`);
-    await channelsPage.centerView.postCreate.input.press('Enter');
-    await channelsPage.centerView.postCreate.input.press('Enter');
+    const input = channelsPage.centerView.postCreate.input;
+    await input.fill(`/${trigger}`);
+
+    // # Press Enter until the command is submitted: the first Enter may only pick the autocomplete suggestion
+    await expect(async () => {
+        await input.press('Enter');
+        await expect(input).toHaveText('', {timeout: 2000});
+    }).toPass({timeout: 15000});
 
     // * The response is posted with a BOT tag
     const lastPost = await channelsPage.getLastPost();

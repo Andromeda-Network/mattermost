@@ -33,7 +33,7 @@ export default class SearchResultsPanel {
     }
 
     async toHaveHeading(name: string) {
-        await expect(this.container.getByRole('heading', {name})).toBeVisible();
+        await expect(this.container.getByRole('heading', {name, exact: true})).toBeVisible();
     }
 
     /**

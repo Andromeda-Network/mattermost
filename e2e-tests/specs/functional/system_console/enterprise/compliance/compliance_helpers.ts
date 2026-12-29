@@ -170,14 +170,28 @@ export async function downloadAndUnzipExportFile(page: Page, firstRow: ReturnTyp
     fs.writeFileSync(zipFile, await response.body());
     execFileSync('unzip', ['-o', '-q', zipFile, '-d', targetFolder]);
 
-    const nested = findFiles(targetFolder, /csv_export\.zip/);
-    if (nested.length > 0) {
-        execFileSync('unzip', ['-o', '-q', nested[nested.length - 1], '-d', targetFolder]);
+    // The export zip nests the format's own zip (e.g. csv_export.zip) and can place files in subfolders
+    const unzipped = new Set([zipFile]);
+    for (let pass = 0; pass < 3; pass++) {
+        const nested = findFiles(targetFolder, /\.zip$/).filter((file) => !unzipped.has(file));
+        if (nested.length === 0) {
+            break;
+        }
+        for (const file of nested) {
+            unzipped.add(file);
+            execFileSync('unzip', ['-o', '-q', file, '-d', targetFolder]);
+        }
     }
 
     return {
         targetFolder,
-        readFile: (name: string) => fs.readFileSync(path.join(targetFolder, name), 'utf8'),
+        readFile: (name: string) => {
+            const found = findFiles(targetFolder, /./).find((file) => path.basename(file) === name);
+            if (!found) {
+                throw new Error(`${name} not found in the export: ${findFiles(targetFolder, /./).join(', ')}`);
+            }
+            return fs.readFileSync(found, 'utf8');
+        },
         findFiles: (pattern: RegExp) => findFiles(targetFolder, pattern),
         cleanup: () => fs.rmSync(targetFolder, {recursive: true, force: true}),
     };

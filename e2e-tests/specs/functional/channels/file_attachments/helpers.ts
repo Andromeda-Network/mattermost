@@ -19,7 +19,7 @@ export type AttachableFile = string | {file: string; name: string; mimeType?: st
  * The file preview modal that opens when clicking on a file thumbnail.
  */
 export function getFilePreviewModal(page: Page) {
-    const container = page.locator('.file-preview-modal');
+    const container = page.locator('.file-preview-modal.modal');
 
     return {
         container,
@@ -131,10 +131,10 @@ export async function enableExpandedLinkPreviews(client: PlaywrightClient4, user
 }
 
 /**
- * Posts the attached files with an empty message by pressing Enter in the post textbox.
+ * Posts the attached files with an empty message by clicking the send button.
  */
 export async function postAttachedFiles(channelsPage: ChannelsPage) {
-    await channelsPage.centerView.postCreate.input.press('Enter');
+    await channelsPage.centerView.postCreate.sendMessage();
     await expect(channelsPage.centerView.postCreate.filePreview).not.toBeVisible();
 }
 
@@ -147,12 +147,13 @@ export function expectCloseTo(actual: number | undefined, expected: number, dist
 }
 
 /**
- * Matches the src of an external image once the server has routed it through the image endpoint.
+ * Matches the src of an external image: the link itself while the image proxy is off (the e2e default), or the link
+ * routed through the image endpoint once the proxy is on.
  */
 export function proxiedImageSrc(link: string) {
     const encoded = escapeRegExp(encodeURIComponent(link));
 
-    return new RegExp(`/api/v4/image\\?url=${encoded}$`);
+    return new RegExp(`^${escapeRegExp(link)}$|/api/v4/image\\?url=${encoded}$`);
 }
 
 export type FileToPreview = {

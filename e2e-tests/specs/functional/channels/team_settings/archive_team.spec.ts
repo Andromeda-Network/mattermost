@@ -8,7 +8,10 @@ import {expect, test} from '@mattermost/playwright-lib';
  * archived team's URL redirects to the 'Team not found' error.
  */
 test('MM-T5299 User tries to go to archived team', {tag: '@team_settings'}, async ({pw}) => {
-    const {adminClient, user} = await pw.initSetup();
+    const {adminClient, team, user} = await pw.initSetup();
+
+    // # Remove the user from the default setup team so only the two new teams remain
+    await adminClient.removeFromTeam(team.id, user.id);
 
     // # Create two teams and add the user to both
     const team1 = await adminClient.createTeam(await pw.random.team('team1', 'team1'));

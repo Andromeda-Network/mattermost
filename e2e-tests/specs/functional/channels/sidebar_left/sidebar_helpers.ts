@@ -7,10 +7,29 @@ import {expect} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 /**
- * The header button of a sidebar category, e.g. "CHANNELS" or a custom category's name.
+ * The header of a category as a locator that is not anchored to the sidebar container. Playwright resolves the
+ * locator of a `has` filter relative to the element it filters, so it can only be used there when it does not
+ * start at an ancestor such as the sidebar container.
+ */
+function categoryHeaderInGroup(channelsPage: ChannelsPage, headerName: string): Locator {
+    if (headerName === 'UNREADS') {
+        return channelsPage.page.locator('.SidebarChannelGroupHeader--static').filter({hasText: headerName});
+    }
+
+    return channelsPage.page.getByRole('button', {name: headerName, exact: true});
+}
+
+/**
+ * The header of a sidebar category, e.g. "CHANNELS" or a custom category's name. The "UNREADS" category's header is
+ * static text rather than a button, since that category cannot be collapsed.
  */
 export function categoryHeaderButton(channelsPage: ChannelsPage, headerName: string): Locator {
-    return channelsPage.sidebarLeft.container.getByRole('button', {name: headerName, exact: true});
+    const {container} = channelsPage.sidebarLeft;
+    if (headerName === 'UNREADS') {
+        return container.locator('.SidebarChannelGroupHeader--static').filter({hasText: headerName});
+    }
+
+    return container.getByRole('button', {name: headerName, exact: true});
 }
 
 /**
@@ -19,7 +38,7 @@ export function categoryHeaderButton(channelsPage: ChannelsPage, headerName: str
 export function categoryGroup(channelsPage: ChannelsPage, headerName: string): Locator {
     return channelsPage.sidebarLeft.container
         .locator('.SidebarChannelGroup')
-        .filter({has: categoryHeaderButton(channelsPage, headerName)});
+        .filter({has: categoryHeaderInGroup(channelsPage, headerName)});
 }
 
 /**
@@ -186,7 +205,7 @@ export async function expectChannelMuted(channelsPage: ChannelsPage, channelName
 export function categoryHeaderRow(channelsPage: ChannelsPage, headerName: string): Locator {
     return channelsPage.sidebarLeft.container
         .locator('.SidebarChannelGroupHeader')
-        .filter({has: categoryHeaderButton(channelsPage, headerName)});
+        .filter({has: categoryHeaderInGroup(channelsPage, headerName)});
 }
 
 /**

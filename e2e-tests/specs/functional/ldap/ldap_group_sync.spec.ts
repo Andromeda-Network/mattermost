@@ -44,12 +44,12 @@ async function createTwoLinkedGroups(pw: PlaywrightExtended, adminClient: Parame
 
 async function gotoChannelConfiguration(page: Page, channelId: string) {
     await page.goto(`/admin_console/user_management/channels/${channelId}`);
-    await expect(page.getByRole('heading', {name: 'Channel Configuration'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Channel Configuration');
 }
 
 async function gotoTeamConfiguration(page: Page, teamId: string) {
     await page.goto(`/admin_console/user_management/teams/${teamId}`);
-    await expect(page.getByRole('heading', {name: 'Team Configuration'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Team Configuration');
 }
 
 async function expectChannelPrivacy(page: Page, privacy: 'public' | 'private') {
@@ -91,7 +91,7 @@ test('MM-T1537 - Sync Group Removal from Channel Configuration Page', {tag: ldap
     // # Save the settings
     await expect(page.locator('#saveSetting')).toBeEnabled();
     await page.locator('#saveSetting').click();
-    await expect(page.getByRole('heading', {name: 'Mattermost Channels'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
 
     // # Go back to the channel configuration page and remove the board group
     await gotoChannelConfiguration(page, channel.id);
@@ -103,7 +103,7 @@ test('MM-T1537 - Sync Group Removal from Channel Configuration Page', {tag: ldap
     // # Save the settings
     await expect(page.locator('#saveSetting')).toBeEnabled();
     await page.locator('#saveSetting').click();
-    await expect(page.getByRole('heading', {name: 'Mattermost Channels'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
 
     // # Go back to the channel configuration page
     await gotoChannelConfiguration(page, channel.id);
@@ -141,7 +141,7 @@ test(
         await expect(page.locator('#saveSetting')).toBeEnabled();
         await page.locator('#saveSetting').click();
         await page.locator('#confirmModalButton').click();
-        await expect(page.getByRole('heading', {name: 'Mattermost Teams'})).toBeVisible();
+        await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Teams');
 
         // # Go to the board group page and remove the team
         await page.goto(`/admin_console/user_management/groups/${board.group.id}`);
@@ -176,7 +176,7 @@ test('MM-T2621 - Team List Management Column', {tag: ldapGroupTags}, async ({pw}
     await page.getByTestId('allowAllToggleSwitch').click();
     await expect(page.locator('#saveSetting')).toBeEnabled();
     await page.locator('#saveSetting').click();
-    await expect(page.getByRole('heading', {name: 'Mattermost Teams'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Teams');
 
     // # Create another team, which stays invite only
     const team2 = await pw.createNewTeam(adminClient);
@@ -264,7 +264,7 @@ test('MM-T2629 - Private to public - More....', {tag: ldapGroupTags}, async ({pw
     await page.getByTestId('allow-all-toggle-public').click({force: true});
     await page.locator('#cancelButtonSettings').click();
     await page.locator('#confirmModalButton').click();
-    await expect(page.getByRole('heading', {name: 'Mattermost Channels'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
 
     // # Reload the channel configuration page
     await gotoChannelConfiguration(page, privateChannel.id);
@@ -275,7 +275,7 @@ test('MM-T2629 - Private to public - More....', {tag: ldapGroupTags}, async ({pw
     // # Make the channel public and save
     await page.getByTestId('allow-all-toggle-public').click({force: true});
     await saveAndConfirm(page);
-    await expect(page.getByRole('heading', {name: 'Mattermost Channels'})).toBeVisible();
+    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
 
     // # Reload the channel configuration page
     await gotoChannelConfiguration(page, privateChannel.id);

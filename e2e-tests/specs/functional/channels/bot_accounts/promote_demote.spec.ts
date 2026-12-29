@@ -8,7 +8,7 @@ import {createBot} from './bot_helpers2';
 /**
  * @objective Verify a bot that is a team member can be promoted to team admin from the Manage Members modal.
  */
-test('MM-T1819 Promote a BOT to team admin', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1819 Promote a BOT to team admin', {tag: ['@bot_accounts', '@domain_restriction']}, async ({pw}) => {
     const {adminClient, adminUser, team} = await pw.initSetup();
 
     // # Restrict account creation domains as the original scenario does, and restore it afterwards

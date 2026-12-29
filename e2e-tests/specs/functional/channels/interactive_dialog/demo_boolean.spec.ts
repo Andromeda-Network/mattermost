@@ -46,7 +46,9 @@ test('MM-T2503 Boolean value check', {tag: '@interactive_dialog'}, async ({pw}) 
         } else {
             await expect(checkbox).not.toBeChecked();
         }
-        await expect(modal.locator('.checkbox').filter({has: checkbox})).toHaveText(element.placeholder);
+        await expect(modal.locator('.checkbox').filter({has: page.locator(`#${element.name}`)})).toHaveText(
+            element.placeholder,
+        );
         await checkbox.check();
     }
 

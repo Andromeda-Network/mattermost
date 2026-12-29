@@ -64,7 +64,7 @@ test('Can change Gossip Compression', {tag: '@system_console'}, async ({pw}) => 
     await expect(setting.getByText('Enable Gossip compression:')).toBeVisible();
     await expect(
         setting.getByText(
-            'When true, all communication through the gossip protocol will be compresssed. It is recommended to keep this flag disabled.',
+            'When true, all communication through the gossip protocol will be compressed. It is recommended to keep this flag disabled.',
         ),
     ).toBeVisible();
 

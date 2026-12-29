@@ -91,6 +91,7 @@ test(
         await expect(pw.loginPage.page).toHaveURL(/\/reset_password/);
 
         // # Enter an email that has no account on the server
+        const started = new Date();
         await pw.resetPasswordPage.emailInput.fill(unknownEmail);
         await pw.loginPage.page.getByText('Reset my password').click();
 
@@ -102,7 +103,7 @@ test(
         await expect(sent.getByText('Please check your inbox.')).toBeVisible();
 
         // * No reset email is sent to the unknown address or to the existing user
-        await expect(getRecentEmail(unknownEmail, {timeout: 3000})).rejects.toThrow();
-        await expect(getRecentEmail(user.email, {timeout: 1000})).rejects.toThrow();
+        await expect(getRecentEmail(unknownEmail, {receivedAfter: started, timeout: 3000})).rejects.toThrow();
+        await expect(getRecentEmail(user.email, {receivedAfter: started, timeout: 1000})).rejects.toThrow();
     },
 );

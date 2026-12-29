@@ -16,6 +16,12 @@ test(
         });
         await adminClient.addToTeam(team.id, secondUser.id);
 
+        // # Let the first user manage their own incoming webhooks (roles are reset before the next test)
+        const memberRole = await adminClient.getRoleByName('system_user');
+        await adminClient.patchRole(memberRole.id, {
+            permissions: [...new Set([...memberRole.permissions, 'manage_own_incoming_webhooks'])],
+        });
+
         // # The first user creates a channel and a locked webhook, and the second user joins the channel
         const channel = await userClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'test-channel', displayName: 'Testers Channel', unique: true}),

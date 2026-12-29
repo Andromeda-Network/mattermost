@@ -11,13 +11,13 @@ export async function runLdapSyncAndWait(adminClient: Client4) {
 
     // syncLdap() dispatches the job on a fire-and-forget goroutine and returns before the job row
     // necessarily exists, so its creation has to be polled for rather than read from the response.
-    // Measured ~5-9ms locally; four_sec leaves generous headroom for a loaded CI runner.
+    // Measured ~5-9ms locally but over 4s on a loaded CI runner, so allow half_min.
     let createdIds: string[] = [];
     await expect(async () => {
         const jobs = await adminClient.getJobsByType('ldap_sync');
         createdIds = jobs.filter((job) => !existingIds.has(job.id)).map((job) => job.id);
         expect(createdIds.length).toBeGreaterThan(0);
-    }).toPass({timeout: duration.four_sec, intervals: [duration.half_sec]});
+    }).toPass({timeout: duration.half_min, intervals: [duration.half_sec]});
 
     // The job server's watcher only checks for pending jobs every 15s (DefaultWatcherPollingInterval
     // in server/channels/jobs/jobs_watcher.go), so pickup alone can take up to that long in the worst

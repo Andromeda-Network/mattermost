@@ -6,6 +6,7 @@ import type {Page} from '@playwright/test';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {BOT_TOKEN_REGEX} from './bot_helpers2';
+import {searchBotList} from './bot_list_helpers';
 
 const NAMING_WARNING_STANDARD =
     'Usernames have to begin with a lowercase letter and be 3-22 characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.';
@@ -39,6 +40,7 @@ test('MM-T2923 Edit bot username.', {tag: '@bot_accounts'}, async ({pw}) => {
     await page.locator('#doneButton').click();
 
     // * Verify the bot entry exists in the bot list
+    await searchBotList(page, initialBotName);
     const botEntry = page.locator('.backstage-list__item', {hasText: initialBotName});
     await expect(botEntry).toBeVisible();
 
@@ -56,6 +58,7 @@ test('MM-T2923 Edit bot username.', {tag: '@bot_accounts'}, async ({pw}) => {
     await page.locator('#saveBot').click();
 
     // * Verify the renamed bot entry is in the list
+    await searchBotList(page, newBotName);
     await expect(page.locator('.backstage-list__item', {hasText: newBotName})).toBeVisible();
 });
 

@@ -30,7 +30,7 @@ type Check = (
 ) => Promise<void>;
 
 async function saveScheme(page: Page) {
-    await page.getByTestId('saveSetting').click();
+    await page.locator('#saveSetting').click();
     await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
 }
 
@@ -169,7 +169,7 @@ test.describe('Team Scheme channel permissions', () => {
         await addTeamToScheme(page, team.display_name);
 
         // # Save the scheme
-        await page.getByTestId('saveSetting').click();
+        await page.locator('#saveSetting').click();
 
         // * The team scheme was created and assigned to the team
         const summary = page.getByTestId('permissions-scheme-summary');

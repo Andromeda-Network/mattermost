@@ -8,7 +8,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {Page} from '@playwright/test';
 
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 
 import {
     checkChannelMentionsPermission,
@@ -145,6 +145,13 @@ async function checkChannelPermission(
 }
 
 test.describe('System Scheme channel permissions', () => {
+    let restoreConfig: (() => Promise<void>) | undefined;
+
+    test.afterEach(async () => {
+        await restoreConfig?.();
+        restoreConfig = undefined;
+    });
+
     test.beforeEach(async ({pw}) => {
         await pw.ensureLicense();
         await pw.skipIfNoLicense();
@@ -159,6 +166,9 @@ test.describe('System Scheme channel permissions', () => {
      */
     test('MM-23018 - Enable and Disable Channel Mentions', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
         const {adminClient, adminUser, user, team} = await pw.initSetup();
+
+        // # The Guests permissions block is only listed when guest accounts are enabled
+        restoreConfig = await patchConfigWithRestore(adminClient, {GuestAccountsSettings: {Enable: true}});
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'scheme-mentions', displayName: 'Scheme Mentions', unique: true}),
         );
@@ -184,6 +194,9 @@ test.describe('System Scheme channel permissions', () => {
      */
     test('MM-24379 - Enable and Disable Create Post', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
         const {adminClient, adminUser, user, team} = await pw.initSetup();
+
+        // # The Guests permissions block is only listed when guest accounts are enabled
+        restoreConfig = await patchConfigWithRestore(adminClient, {GuestAccountsSettings: {Enable: true}});
         const channel = await adminClient.createChannel(
             pw.random.channel({
                 teamId: team.id,

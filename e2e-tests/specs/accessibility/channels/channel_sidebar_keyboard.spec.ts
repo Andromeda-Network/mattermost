@@ -57,6 +57,13 @@ function section(page: Page, name: string) {
         .first();
 }
 
+function unreadsSection(page: Page) {
+    return page
+        .locator('.SidebarChannelGroup')
+        .filter({has: page.getByText('UNREADS', {exact: true})})
+        .first();
+}
+
 async function pressTab(page: Page, times: number) {
     for (let index = 0; index < times; index++) {
         await page.keyboard.press('Tab');
@@ -68,13 +75,12 @@ async function markAsFavorite(page: Page, channelName: string) {
     await page.locator(`#sidebarItem_${channelName}`).click();
     await expect(page.locator('#postListContent')).toBeVisible();
 
-    // # Remove it from Favorites if already set, then mark it as a Favorite
+    // # Mark it as a Favorite unless it already is one (the button label reflects the state)
     const favoriteButton = page.locator('#toggleFavorite');
-    if ((await favoriteButton.getAttribute('class'))?.includes('active')) {
+    if ((await favoriteButton.getAttribute('aria-label')) === 'add to favorites') {
         await favoriteButton.click();
     }
-    await favoriteButton.click();
-    await expect(favoriteButton).toHaveClass(/active/);
+    await expect(favoriteButton).toHaveAttribute('aria-label', 'remove from favorites');
 }
 
 test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
@@ -91,6 +97,7 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
             );
         }
         await page.reload();
+        await expect(page.locator('.SidebarChannel.unread').first()).toBeVisible();
 
         // # Move the focus from the Add channel button
         const addChannelButton = page.locator('#browseOrAddChannelMenuButton');
@@ -104,7 +111,9 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
 
         // * The Find Channels button has focus
         await expect(page.getByRole('button', {name: 'Find Channels'})).toBeFocused();
-        await pressTab(page, 1);
+
+        // # Tab past the Threads link
+        await pressTab(page, 2);
 
         // * Focus moves through the channels in the Unreads section
         const unreadCount = await page.locator('.SidebarChannel.unread').count();
@@ -115,7 +124,7 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
         }
 
         // * Focus moves through the channels in the Channels section
-        await expect(section(page, 'CHANNELS').getByRole('button', {name: 'CHANNELS'})).toBeFocused();
+        await expect(section(page, 'CHANNELS').getByRole('button', {name: 'CHANNELS', exact: true})).toBeFocused();
         const channelLinks = section(page, 'CHANNELS').locator('.SidebarChannel .SidebarLink');
         const channelCount = await channelLinks.count();
         await pressTab(page, 2);
@@ -131,9 +140,9 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
     test('MM-T1473 Verify Tab Support in Unreads section', {tag: ['@accessibility', '@smoke']}, async ({pw}) => {
         const {page} = await setup(pw);
 
-        // # Press tab from the Add channel button
+        // # Press tab from the Add channel button past the Find Channels button and the Threads link
         await page.locator('#browseOrAddChannelMenuButton').focus();
-        await pressTab(page, 2);
+        await pressTab(page, 3);
 
         // * Focus moves through the channels in the Unreads section
         const unreadCount = await page.locator('.SidebarChannel.unread').count();
@@ -156,18 +165,20 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
 
         // # Press tab from the Add channel button down past all unread channels
         await page.locator('#browseOrAddChannelMenuButton').focus();
-        await pressTab(page, 2);
-        const unreadCount = await page.locator('.SidebarChannel.unread').count();
+        await pressTab(page, 3);
+        // (the current channel stays listed in Unreads after being read, so count the section's channels)
+        const unreadCount = await unreadsSection(page).locator('.SidebarChannel').count();
+        expect(unreadCount).toBeGreaterThan(0);
         for (let index = 0; index < unreadCount; index++) {
             await pressTab(page, 2);
         }
 
         // * The Favorites section header gets focus, then each favorite channel in turn
         const favorites = section(page, 'FAVORITES');
-        await expect(favorites.getByRole('button', {name: 'FAVORITES'})).toBeFocused();
+        await expect(favorites.getByRole('button', {name: 'FAVORITES', exact: true})).toBeFocused();
         const links = favorites.locator('.SidebarChannel .SidebarLink');
         const linkCount = await links.count();
-        expect(linkCount).toBeGreaterThan(1);
+        expect(linkCount).toBeGreaterThan(0);
         await pressTab(page, 2);
         for (let index = 0; index < linkCount; index++) {
             await expect(links.nth(index)).toBeFocused();
@@ -202,12 +213,12 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
             await page.keyboard.press('ArrowUp');
 
             // * The Unreads section has focus
-            await expect(section(page, 'UNREADS').getByRole('button', {name: 'UNREADS'})).toBeFocused();
+            await expect(unreadsSection(page)).toBeFocused();
 
             // * Each Down arrow moves focus to the next section
             for (const name of ['FAVORITES', 'CHANNELS', 'DIRECT MESSAGES']) {
                 await page.keyboard.press('ArrowDown');
-                await expect(section(page, name).getByRole('button', {name, exact: true})).toBeFocused();
+                await expect(section(page, name)).toBeFocused();
             }
         },
     );

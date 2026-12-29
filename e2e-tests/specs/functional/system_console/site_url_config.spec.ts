@@ -21,6 +21,12 @@ test(
         await expect(siteUrlInput).toBeVisible();
         const originalSiteURL = await siteUrlInput.inputValue();
 
+        // Servers that take the Site URL from MM_SERVICESETTINGS_SITEURL show the field read-only
+        test.skip(
+            await siteUrlInput.isDisabled(),
+            'The Site URL is set by an environment variable and cannot be edited',
+        );
+
         // # Clear the Site URL and save
         await siteUrlInput.clear();
         const saveButton = page.getByTestId('saveSetting');

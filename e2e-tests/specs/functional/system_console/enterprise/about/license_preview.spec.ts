@@ -87,8 +87,9 @@ test(
         const modal = page.locator('#UploadLicenseModal');
         await expect(modal).toBeVisible();
         await expect(modal.getByText('Review License Changes')).toBeVisible();
-        await expect(modal.locator('.diff-current')).toContainText('Professional');
-        await expect(modal.locator('.diff-new')).toContainText('Enterprise');
+        // # The license tier is the first row of the diff table
+        await expect(modal.locator('.diff-current').first()).toContainText('Professional');
+        await expect(modal.locator('.diff-new').first()).toContainText('Enterprise');
 
         // # Apply the new license
         await modal.locator('#confirm-button').click();

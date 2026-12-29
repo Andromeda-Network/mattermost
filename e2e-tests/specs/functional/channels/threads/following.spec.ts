@@ -31,7 +31,7 @@ test('MM-T4141_1 should follow a thread after replying', {tag: '@collapsed_reply
 
     // * Verify the RHS header button says Follow as the current user is not following
     const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
-    await expect(rhsFollowButton).toHaveText('Follow');
+    await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
     // # Post a reply as the current user
     await channelsPage.sidebarRight.postMessage('Reply!');
@@ -41,7 +41,7 @@ test('MM-T4141_1 should follow a thread after replying', {tag: '@collapsed_reply
     await expect(post.threadFooter.container.locator('.FollowButton')).toHaveText('Following');
 
     // * Verify the RHS header button now says Following
-    await expect(rhsFollowButton).toHaveText('Following');
+    await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
 
     // # Visit global threads
     await channelsPage.sidebarLeft.goToItem('threads');
@@ -78,13 +78,13 @@ test(
 
         // * Verify the RHS header button says Follow
         const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
-        await expect(rhsFollowButton).toHaveText('Follow');
+        await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
         // # Mark the reply as unread from its menu in the RHS
         await markAsUnreadFromMenu(channelsPage, reply.id, true);
 
         // * Verify the RHS header button says Following
-        await expect(rhsFollowButton).toHaveText('Following');
+        await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
 
         // * Verify the thread footer button says Following
         await expect(post.threadFooter.container.locator('.FollowButton')).toHaveText('Following');
@@ -121,7 +121,7 @@ test(
 
         // * Verify the RHS header button says Following
         const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
-        await expect(rhsFollowButton).toHaveText('Following');
+        await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
 
         // * Verify the thread footer exists and its button says Following
         const footerFollowButton = post.threadFooter.container.locator('.FollowButton');
@@ -135,7 +135,7 @@ test(
         await expect(footerFollowButton).toHaveText('Follow');
 
         // * Verify the RHS header button says Follow
-        await expect(rhsFollowButton).toHaveText('Follow');
+        await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
         // # Close the RHS
         await channelsPage.sidebarRight.close();
@@ -166,7 +166,7 @@ test(
 
         // * Verify the RHS header button says Follow
         const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
-        await expect(rhsFollowButton).toHaveText('Follow');
+        await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
         // * Verify the thread footer exists and its button says Follow
         const footerFollowButton = post.threadFooter.container.locator('.FollowButton');
@@ -180,7 +180,7 @@ test(
         await expect(footerFollowButton).toHaveText('Following');
 
         // * Verify the RHS header button says Following
-        await expect(rhsFollowButton).toHaveText('Following');
+        await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
 
         // # Close the RHS
         await channelsPage.sidebarRight.close();

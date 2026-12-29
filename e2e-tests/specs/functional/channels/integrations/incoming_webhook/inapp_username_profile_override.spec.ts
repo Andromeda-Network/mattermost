@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
-import {expect, setupFileServer, test, testConfig, sendIncomingWebhook} from '@mattermost/playwright-lib';
+import {expect, setupFileServer, test, sendIncomingWebhook} from '@mattermost/playwright-lib';
 
 import {setPostOverrides} from './incoming_webhook_post_helpers';
 
@@ -28,10 +28,7 @@ async function verifyLastPost(
 
     // * The username and profile icon are overridden
     await expect(authorButton).toBeVisible();
-    await expect(profileIcon).toHaveAttribute(
-        'src',
-        `${testConfig.baseURL}/api/v4/image?url=${encodeURIComponent(iconUrl)}`,
-    );
+    await expect(profileIcon).toHaveAttribute('src', iconUrl);
 
     // * The BOT label appears and there is no status indicator
     await expect(post.container.locator('.post__header').getByText('BOT', {exact: true})).toBeVisible();

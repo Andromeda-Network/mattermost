@@ -24,6 +24,9 @@ async function setup(pw: PlaywrightExtended) {
     const save = page.getByRole('button', {name: 'Save'});
     await expect(save).toBeVisible();
 
+    // * Wait for the saved settings to load into the form: before that, a changed radio is overwritten
+    await expect(page.locator('#sessionCacheInMinutes')).not.toHaveValue('');
+
     return {adminClient, page, save};
 }
 
@@ -87,19 +90,19 @@ test.describe('MM-T2574 Session Lengths', () => {
     }> = [
         {
             name: 'Session Length AD/LDAP and Email (hours)',
-            locator: (page) => page.getByTestId('sessionLengthWebInHoursinput'),
+            locator: (page) => page.locator('#sessionLengthWebInHours'),
             key: 'SessionLengthWebInHours',
             newValue: 744,
         },
         {
             name: 'Session Length Mobile (hours)',
-            locator: (page) => page.getByTestId('sessionLengthMobileInHoursinput'),
+            locator: (page) => page.locator('#sessionLengthMobileInHours'),
             key: 'SessionLengthMobileInHours',
             newValue: 744,
         },
         {
             name: 'Session Length SSO (hours)',
-            locator: (page) => page.getByTestId('sessionLengthSSOInHoursinput'),
+            locator: (page) => page.locator('#sessionLengthSSOInHours'),
             key: 'SessionLengthSSOInHours',
             newValue: 744,
         },

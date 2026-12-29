@@ -88,7 +88,7 @@ test('MM-T1865 Create post as bot', {tag: '@bot_accounts'}, async ({pw}) => {
     await channelsPage.toBeVisible();
 
     // * Verify the post was created
-    await expect(channelsPage.centerView.container.getByText(message)).toBeVisible();
+    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
 });
 
 /**
@@ -133,7 +133,7 @@ test('MM-T1867 Post as a bot and include an @ mention', {tag: '@bot_accounts'}, 
     // * Verify the post was created with a highlighted mention
     const postText = channelsPage.page.locator(`#postMessageText_${data.id}`);
     await expect(postText).toContainText(message);
-    await expect(postText.locator('.mention--highlight')).toBeVisible();
+    await expect(postText.locator('.mention--highlight').first()).toBeVisible();
 });
 
 /**

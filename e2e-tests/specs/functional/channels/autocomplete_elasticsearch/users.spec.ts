@@ -45,10 +45,7 @@ test('MM-T3863 Users in correct in/out of channel sections', {tag: elasticsearch
 
     // # Start an @mention that returns both users, which share a last name
     const {postCreate} = channelsPage.centerView;
-    const channelMembers = postCreate.suggestionList
-        .locator('.suggestion-list__divider')
-        .filter({hasText: 'Channel Members'})
-        .locator('xpath=following-sibling::*[1]');
+    const channelMembers = postCreate.suggestionList.getByRole('group', {name: 'Channel Members'});
 
     await expect(async () => {
         await postCreate.input.fill('');

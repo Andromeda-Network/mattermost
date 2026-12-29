@@ -95,7 +95,7 @@ test(
         // # Create a team admin and a private channel with both users in it
         const teamAdmin = await pw.createNewUserProfile(adminClient, {prefix: 'team-admin'});
         await adminClient.addToTeam(team.id, teamAdmin.id);
-        await adminClient.updateTeamMemberRoles(team.id, teamAdmin.id, ['team_user', 'team_admin']);
+        await adminClient.updateTeamMemberSchemeRoles(team.id, teamAdmin.id, true, true);
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'private', displayName: 'Private', type: 'P', unique: true}),
         );

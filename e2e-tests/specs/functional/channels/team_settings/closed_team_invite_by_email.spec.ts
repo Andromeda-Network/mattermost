@@ -40,8 +40,7 @@ test('MM-T385 Invite new user to closed team using email invite', {tag: '@team_s
         // * The allowed domains checkbox is checked
         await expect(accessSettings.allowedDomainsCheckbox).toBeChecked();
 
-        // # Discard the unsaved change and close the modal
-        await teamSettings.undo();
+        // # Close the modal (ticking the checkbox alone does not create a pending change)
         await teamSettings.close();
         await expect(teamSettings.container).not.toBeVisible();
 
@@ -70,7 +69,7 @@ test('MM-T385 Invite new user to closed team using email invite', {tag: '@team_s
 
         // * The new user lands in the team's Town Square
         await expect(new ChannelsPage(page).sidebarLeft.teamMenuButton).toContainText(team.display_name);
-        await expect(page.getByRole('heading', {name: 'Beginning of Town Square'})).toBeVisible();
+        await expect(page.locator('#channelIntro').getByRole('heading', {name: 'Town Square'})).toBeVisible();
     } finally {
         await restore();
     }

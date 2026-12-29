@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test, sendIncomingWebhook} from '@mattermost/playwright-lib';
+import {disableCollapsedThreads, expect, test, sendIncomingWebhook} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify that an incoming webhook message with a root_id is stored and rendered as a reply in the thread.
@@ -11,6 +11,10 @@ test(
     {tag: ['@integrations', '@incoming_webhook']},
     async ({pw}) => {
         const {adminClient, team, user, userClient} = await pw.initSetup();
+
+        // # Show replies in the center channel by turning collapsed reply threads off
+        await disableCollapsedThreads(adminClient);
+
         const channel = await adminClient.getChannelByName(team.id, 'town-square');
         const hook = await adminClient.createIncomingWebhook({
             channel_id: channel.id,

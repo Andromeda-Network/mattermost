@@ -21,7 +21,7 @@ test('MM-T1840 Description allows for special character', {tag: '@bot_accounts'}
     await page.locator('#saveBot').click();
 
     // * Verify the confirmation page and token
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/confirm$`));
+    await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/confirm(\\?.*)?$`));
     const confirmation = page.locator('div.backstage-form');
     await expect(confirmation).toContainText('Setup Successful');
     await expect(confirmation).toContainText(/Token: [a-zA-Z0-9]{26}/);

@@ -199,7 +199,7 @@ test('MM-T2512 - Multiselect validation error handling', {tag: '@interactive_dia
 
     // * Verify the modal is still open with a required error
     await expect(modal).toBeVisible();
-    await expect(group(modal, 0).locator('.error-text')).toContainText('This field is required');
+    await expect(group(modal, 0).locator('div.error-text')).toContainText('This field is required');
 
     await closeAppsModal(page);
 });
@@ -215,7 +215,8 @@ test('MM-T2513 - Multiselect with keyboard navigation', {tag: '@interactive_dial
     // # Use the keyboard to select the Sales option
     await input.click();
     await expect(page.locator('.react-select__menu')).toBeVisible();
-    await page.keyboard.press('ArrowDown');
+
+    // # The menu opens with the first option (Engineering) focused, so one ArrowDown lands on Sales
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
 

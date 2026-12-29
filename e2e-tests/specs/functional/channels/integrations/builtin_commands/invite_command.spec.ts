@@ -224,7 +224,7 @@ test('MM-T660_4 /invite tests when used in DMs and GMs', {tag: '@integrations'},
 
     // * "channel handle" is a link to the docs
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('link', {name: 'channel handle'})).toHaveAttribute(
+    await expect(lastPost.container.getByRole('link', {name: 'channel handle'}).first()).toHaveAttribute(
         'href',
         'https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel',
     );

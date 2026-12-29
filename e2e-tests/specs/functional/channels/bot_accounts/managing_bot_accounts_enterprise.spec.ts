@@ -15,7 +15,8 @@ test('MM-T1855 Bot cannot login', {tag: '@bot_accounts'}, async ({pw, page}) => 
     const {adminClient} = await pw.initSetup();
     const bot = await createBot(adminClient, pw.random.id(), 'test-bot');
 
-    // # Visit the login page as a logged-out user
+    // # Visit the login page as a logged-out user, past the landing page a fresh browser is sent to
+    await pw.hasSeenLandingPage();
     await page.goto('/login');
 
     // # Enter the bot username and an invalid password, then log in

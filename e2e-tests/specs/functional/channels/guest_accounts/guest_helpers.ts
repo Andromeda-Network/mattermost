@@ -72,6 +72,18 @@ export async function createGuestUser(pw: PlaywrightExtended, adminClient: Clien
     return guest;
 }
 
+/**
+ * Opens a fresh logged out browser page that skips the "View in App / View in Browser" landing page, so the
+ * sign up and login screens are shown directly.
+ */
+export async function newLoggedOutPage(pw: PlaywrightExtended) {
+    const {context, page} = await pw.testBrowser.newPage();
+    await context.addInitScript(() => {
+        window.localStorage.setItem('__landingPageSeen__', 'true');
+    });
+    return page;
+}
+
 export function invitationModal(page: Page) {
     return page.getByTestId('invitationModal');
 }

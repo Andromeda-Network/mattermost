@@ -1,13 +1,28 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Page} from '@playwright/test';
+
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const count = 5;
 
-async function setup(pw: PlaywrightExtended) {
+/**
+ * Presses an arrow key and holds it briefly. The a11y controller only restores its highlight classes after React
+ * re-renders a post while the key is still down, so an instantaneous press is not seen the way a user's would be.
+ */
+async function pressArrow(page: Page, key: 'ArrowUp' | 'ArrowDown') {
+    await page.keyboard.press(key, {delay: 100});
+}
+
+async function setup(pw: PlaywrightExtended, {withSecondTeam = false} = {}) {
     const {adminClient, team, user} = await pw.initSetup();
+    if (withSecondTeam) {
+        // The search results team selector only renders when the user belongs to more than one team
+        const secondTeam = await pw.createNewTeam(adminClient, {name: 'team', displayName: 'Team', unique: true});
+        await adminClient.addToTeam(secondTeam.id, user.id);
+    }
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'test-channel', displayName: 'Test Channel', unique: true}),
     );
@@ -29,7 +44,9 @@ test.describe('Keyboard usability across different regions in the app', () => {
      * @objective Verify search results can be navigated with the keyboard: tabs via arrow keys, team selector, and results via up/down arrows.
      */
     test('MM-T1513_2 Verify Keyboard support in Search Results', {tag: ['@accessibility', '@search']}, async ({pw}) => {
-        const {channel, channelsPage, otherClient, otherUser, page} = await setup(pw);
+        const {channel, channelsPage, otherClient, otherUser, page} = await setup(pw, {
+            withSecondTeam: true,
+        });
 
         // # Post a few messages from both users
         for (let index = 0; index < count; index++) {
@@ -50,8 +67,13 @@ test.describe('Keyboard usability across different regions in the app', () => {
         await results.locator('button.sidebar--right__expand').focus();
         await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Tab');
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Tab');
+        for (let presses = 0; presses < 6; presses++) {
+            if (await page.locator('#messagesTab').evaluate((el) => el === document.activeElement)) {
+                break;
+            }
+            await page.keyboard.press('Tab');
+        }
+        await expect(page.locator('#messagesTab')).toBeFocused();
 
         // * The tabs can be switched with the left and right arrow keys
         await page.keyboard.press('ArrowRight');
@@ -72,15 +94,15 @@ test.describe('Keyboard usability across different regions in the app', () => {
 
         // # Move the focus to the search results items
         await page.keyboard.press('Tab');
-        await page.keyboard.press('ArrowDown');
-        await page.keyboard.press('ArrowUp');
+        await pressArrow(page, 'ArrowDown');
+        await pressArrow(page, 'ArrowUp');
 
         // * The results are highlighted sequentially with the down arrow
         for (let index = 0; index < count; index++) {
             const post = items.nth(index).locator('.post');
             await expect(post).toHaveClass(/a11y--active/);
             await expect(post).toHaveClass(/a11y--focused/);
-            await page.keyboard.press('ArrowDown');
+            await pressArrow(page, 'ArrowDown');
         }
 
         // * The results are highlighted sequentially with the up arrow
@@ -88,7 +110,7 @@ test.describe('Keyboard usability across different regions in the app', () => {
             const post = items.nth(index).locator('.post');
             await expect(post).toHaveClass(/a11y--active/);
             await expect(post).toHaveClass(/a11y--focused/);
-            await page.keyboard.press('ArrowUp');
+            await pressArrow(page, 'ArrowUp');
         }
     });
 
@@ -99,8 +121,9 @@ test.describe('Keyboard usability across different regions in the app', () => {
         const {channel, channelsPage, otherClient, otherUser, page, user} = await setup(pw);
 
         // # Post a message and open it in the RHS
-        await channelsPage.postMessage(`hello from ${user.username}: ${pw.random.id()}`);
-        const rootPost = await channelsPage.getLastPost();
+        const rootMessage = `hello from ${user.username}: ${pw.random.id()}`;
+        await channelsPage.postMessage(rootMessage);
+        const rootPost = await channelsPage.centerView.getPostByText(rootMessage);
         const postId = await rootPost.getId();
         await rootPost.hover();
         await rootPost.postMenu.reply();
@@ -128,15 +151,15 @@ test.describe('Keyboard usability across different regions in the app', () => {
         await expect(posts).toHaveCount(total);
         await rhs.container.locator('#reply_textbox').focus();
         await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('ArrowUp');
-        await page.keyboard.press('ArrowDown');
+        await pressArrow(page, 'ArrowUp');
+        await pressArrow(page, 'ArrowDown');
 
         // * Posts are highlighted sequentially with the up arrow
         let row = total - 1;
         for (let index = count; index > 0; index--) {
             await expect(posts.nth(row)).toHaveClass(/a11y--active/);
             await expect(posts.nth(row)).toHaveClass(/a11y--focused/);
-            await page.keyboard.press('ArrowUp');
+            await pressArrow(page, 'ArrowUp');
             row--;
         }
 
@@ -144,7 +167,7 @@ test.describe('Keyboard usability across different regions in the app', () => {
         for (let index = count; index > 0; index--) {
             await expect(posts.nth(row)).toHaveClass(/a11y--active/);
             await expect(posts.nth(row)).toHaveClass(/a11y--focused/);
-            await page.keyboard.press('ArrowDown');
+            await pressArrow(page, 'ArrowDown');
             row++;
         }
     });

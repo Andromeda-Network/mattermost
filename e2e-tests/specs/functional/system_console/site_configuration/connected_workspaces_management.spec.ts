@@ -32,7 +32,7 @@ async function setupConnectedWorkspaces(pw: PlaywrightExtended) {
 async function selectDestinationTeam(page: Page, displayName: string) {
     const input = page.getByTestId('destination-team-input');
     await input.click();
-    await input.getByRole('textbox').pressSequentially(displayName);
+    await input.getByRole('combobox').pressSequentially(displayName);
     await page.keyboard.press('Enter');
 }
 

@@ -103,7 +103,7 @@ test(
         await modal.clearAfterButton.click();
 
         // * The expiry menu opens with all the default durations
-        await expect(modal.expiryMenu).toBeVisible();
+        await expect(modal.expiryMenu.locator('#expiry_menu_item_0')).toBeVisible();
         for (const [index, duration] of defaultDurations.entries()) {
             await expect(modal.expiryMenu.locator(`#expiry_menu_item_${index}`)).toHaveText(duration);
         }
@@ -186,9 +186,9 @@ test(
         // * The custom status text, emoji and the date it is cleared on are displayed in the status dropdown
         await expect(statusItem).toContainText(customStatus.text);
         await expect(statusItem.locator(emojiSelector(customStatus.emoji))).toBeVisible();
-        await expect(statusItem).toContainText(
-            expiryDate.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}),
-        );
+        // (the day is zero-padded, e.g. "Jan 06, 2027", when the date is in another year)
+        const month = expiryDate.toLocaleDateString('en-US', {month: 'short'});
+        await expect(statusItem).toContainText(new RegExp(`${month} 0?${expiryDate.getDate()}\\b`));
     },
 );
 

@@ -59,10 +59,8 @@ test.describe('Profile Settings > Profile Picture change', {tag: '@account_setti
         test(`MM-T2075_${hasInitial ? 2 : 1} Profile Picture: Cancel out of ${hasInitial ? 'changing' : 'adding'} profile picture`, async ({
             pw,
         }) => {
-            const {adminClient, user} = await pw.initSetup();
-            if (hasInitial) {
-                await setInitialPicture(adminClient, user);
-            }
+            // initSetup uploads a custom picture unless told not to
+            const {user} = await pw.initSetup({withDefaultProfileImage: hasInitial});
             const {channelsPage, page} = await pw.testBrowser.login(user);
             await channelsPage.goto();
             await channelsPage.toBeVisible();
@@ -74,7 +72,7 @@ test.describe('Profile Settings > Profile Picture change', {tag: '@account_setti
             const profileModal = await channelsPage.openProfileModal();
             await profileModal.openSection('picture');
             await profileModal.pictureFileInput.setInputFiles(path.join(assetPath, 'png-image-file.png'));
-            await profileModal.closeSection();
+            await profileModal.container.getByTestId('cancelSettingPicture').click();
             await profileModal.closeModal();
 
             // * The picture is unchanged

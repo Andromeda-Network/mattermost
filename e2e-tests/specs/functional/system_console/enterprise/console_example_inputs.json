@@ -224,7 +224,7 @@
         "disabledInputs": [
             {
                 "path": "/admin_console/environment/session_lengths",
-                "selector": "sessionLengthWebInDaysinput"
+                "selector": "sessionLengthWebInHoursinput"
             }
         ]
     },

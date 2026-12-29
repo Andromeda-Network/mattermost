@@ -94,7 +94,9 @@ test('MM-T645 Delete Incoming Webhook', {tag: ['@channels', '@incoming_webhook']
 
         // * The post is rejected
         expect(response.status).toBe(400);
-        expect((await response.json()).message).toBe('Invalid webhook.');
+        const body = await response.json();
+        expect(body.id).toBe('web.incoming_webhook.general.app_error');
+        expect(body.message).toContain(hookId!);
     } finally {
         await restoreOverrides();
     }

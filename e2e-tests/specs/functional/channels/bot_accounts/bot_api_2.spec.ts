@@ -34,7 +34,7 @@ async function expectPostInChannel(
  */
 test(
     'MM-T1870 BOT has a system admin role and can also post to private channels they do not belong to',
-    {tag: '@bot_accounts'},
+    {tag: ['@bot_accounts', '@mfa_enforcement']},
     async ({pw}) => {
         const {adminClient, adminUser, team, bot, token} = await setupBotApi(pw);
         const channel = await adminClient.createChannel(
@@ -60,7 +60,7 @@ test(
 /**
  * @objective Verify a bot can post to a DM channel it does not belong to.
  */
-test('MM-T1872 Bot can post to DM channel', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1872 Bot can post to DM channel', {tag: ['@bot_accounts', '@mfa_enforcement']}, async ({pw}) => {
     const {adminClient, adminUser, user, team, bot, token} = await setupBotApi(pw);
     const dm = await adminClient.createDirectChannel([user.id, adminUser.id]);
     const message = `this is a bot message ${bot.display_name}`;
@@ -76,7 +76,7 @@ test('MM-T1872 Bot can post to DM channel', {tag: '@bot_accounts'}, async ({pw})
 /**
  * @objective Verify bots can still post when multi-factor authentication is enforced.
  */
-test('MM-T1874 Bots can post when MFA is enforced', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1874 Bots can post when MFA is enforced', {tag: ['@bot_accounts', '@mfa_enforcement']}, async ({pw}) => {
     const {adminClient, adminUser, team, channel, bot, token} = await setupBotApi(pw);
     const props = {attachments: [{pretext: 'Look some text', text: 'This is text'}]};
 
@@ -101,7 +101,7 @@ test('MM-T1874 Bots can post when MFA is enforced', {tag: '@bot_accounts'}, asyn
 /**
  * @objective Verify a bot cannot create another bot.
  */
-test('MM-T1875 A bot cannot create another bot', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1875 A bot cannot create another bot', {tag: ['@bot_accounts', '@mfa_enforcement']}, async ({pw}) => {
     const {bot, token} = await setupBotApi(pw);
 
     // # Try to create a new bot using the bot token
@@ -118,7 +118,7 @@ test('MM-T1875 A bot cannot create another bot', {tag: '@bot_accounts'}, async (
 /**
  * @objective Verify a bot can be disabled, cannot post while disabled, and posts again once re-enabled.
  */
-test('MM-T1877 Reactivate a deactivated bot', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1877 Reactivate a deactivated bot', {tag: ['@bot_accounts', '@mfa_enforcement']}, async ({pw}) => {
     const {adminClient, adminUser, user, team, bot, token} = await setupBotApi(pw);
     const dm = await adminClient.createDirectChannel([user.id, adminUser.id]);
     const msg1 = `this is a bot message ${bot.display_name}`;
@@ -132,15 +132,18 @@ test('MM-T1877 Reactivate a deactivated bot', {tag: '@bot_accounts'}, async ({pw
     // # Disable the bot from the Bot Accounts page
     const {page} = await pw.testBrowser.login(adminUser);
     await page.goto(`/${team.name}/integrations/bots`);
-    await botRow(page, bot.fullDisplayName).getByText('Disable').click();
-    await expect(botRow(page, bot.fullDisplayName).getByText('Enable')).toBeVisible();
+
+    // # Narrow the paginated list to this bot, which moves out of the first page once disabled
+    await page.getByRole('searchbox', {name: 'Search Bot Accounts'}).fill(bot.username);
+    await botRow(page, bot.fullDisplayName).getByText('Disable', {exact: true}).first().click();
+    await expect(botRow(page, bot.fullDisplayName).getByText('Enable', {exact: true}).first()).toBeVisible();
 
     // * Verify posting fails while disabled
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(401);
 
     // # Enable the bot again
-    await botRow(page, bot.fullDisplayName).getByText('Enable').click();
-    await expect(botRow(page, bot.fullDisplayName).getByText('Disable')).toBeVisible();
+    await botRow(page, bot.fullDisplayName).getByText('Enable', {exact: true}).first().click();
+    await expect(botRow(page, bot.fullDisplayName).getByText('Disable', {exact: true}).first()).toBeVisible();
 
     // * Verify posting works again
     const again = await postAsBot(token, dm.id, msg2);
@@ -151,7 +154,7 @@ test('MM-T1877 Reactivate a deactivated bot', {tag: '@bot_accounts'}, async ({pw
 /**
  * @objective Verify a disabled bot token cannot be used to post and works again once re-enabled.
  */
-test('MM-T1878 Disable token can not be used to post', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1878 Disable token can not be used to post', {tag: ['@bot_accounts', '@mfa_enforcement']}, async ({pw}) => {
     const {adminClient, adminUser, user, team, bot, token, tokenId} = await setupBotApi(pw);
     const dm = await adminClient.createDirectChannel([user.id, adminUser.id]);
     const msg1 = `this is a bot message ${bot.display_name}`;
@@ -166,7 +169,7 @@ test('MM-T1878 Disable token can not be used to post', {tag: '@bot_accounts'}, a
     const {page} = await pw.testBrowser.login(adminUser);
     await page.goto(`/${team.name}/integrations/bots`);
     await expect(botRow(page, bot.fullDisplayName)).toBeVisible();
-    await page.locator(`#${tokenId}_deactivate`).click();
+    await page.locator(`[id="${tokenId}_deactivate"]`).click();
 
     // * Verify posting fails
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(401);
@@ -174,7 +177,7 @@ test('MM-T1878 Disable token can not be used to post', {tag: '@bot_accounts'}, a
     // # Enable the token again
     await page.reload();
     await expect(page.getByText('Bot Accounts').first()).toBeVisible();
-    await page.locator(`#${tokenId}_activate`).click();
+    await page.locator(`[id="${tokenId}_activate"]`).click();
 
     // * Verify posting works again
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(201);
@@ -183,7 +186,7 @@ test('MM-T1878 Disable token can not be used to post', {tag: '@bot_accounts'}, a
 /**
  * @objective Verify a deleted bot token cannot be used to post.
  */
-test('MM-T1880 Deleted token can not be used to post', {tag: '@bot_accounts'}, async ({pw}) => {
+test('MM-T1880 Deleted token can not be used to post', {tag: ['@bot_accounts', '@mfa_enforcement']}, async ({pw}) => {
     const {adminClient, adminUser, user, team, bot, token, tokenId} = await setupBotApi(pw);
     const dm = await adminClient.createDirectChannel([user.id, adminUser.id]);
     const msg1 = `this is a bot message ${bot.display_name}`;
@@ -198,7 +201,7 @@ test('MM-T1880 Deleted token can not be used to post', {tag: '@bot_accounts'}, a
     const {page} = await pw.testBrowser.login(adminUser);
     await page.goto(`/${team.name}/integrations/bots`);
     await expect(botRow(page, bot.fullDisplayName)).toBeVisible();
-    await page.locator(`#${tokenId}_delete`).click();
+    await page.locator(`[id="${tokenId}_delete"]`).click();
     await page.locator('#confirmModalButton').click();
 
     // * Verify posting fails

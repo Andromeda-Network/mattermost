@@ -5,13 +5,15 @@ import path from 'node:path';
 
 import {assetPath, expect, test} from '@mattermost/playwright-lib';
 
-const customImageMatch = 'image?_=';
+// A custom picture is served with a positive last-update stamp (`image?_=123`); a user without one has no
+// stamp, and a removed one gets a negative stamp (`image?_=-123`)
+const customImageMatch = /image\?_=\d/;
 
 /**
  * @objective Verify a user can upload and then remove a profile picture.
  */
 test('MM-T2080 Can remove profile pic', {tag: '@account_setting'}, async ({pw}) => {
-    const {team, user} = await pw.initSetup();
+    const {team, user} = await pw.initSetup({withDefaultProfileImage: false});
     const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
@@ -19,7 +21,7 @@ test('MM-T2080 Can remove profile pic', {tag: '@account_setting'}, async ({pw}) 
     const avatar = channelsPage.userAccountMenuButton.locator('img');
 
     // * The default profile image is shown first
-    await expect(avatar).not.toHaveAttribute('src', new RegExp(customImageMatch.replace('?', '\\?')));
+    await expect(avatar).not.toHaveAttribute('src', customImageMatch);
 
     // # Upload and save a profile picture
     let profileModal = await channelsPage.openProfileModal();
@@ -27,7 +29,7 @@ test('MM-T2080 Can remove profile pic', {tag: '@account_setting'}, async ({pw}) 
     await profileModal.closeModal();
 
     // * The profile picture is updated
-    await expect(avatar).toHaveAttribute('src', new RegExp(customImageMatch.replace('?', '\\?')));
+    await expect(avatar).toHaveAttribute('src', customImageMatch);
 
     // # Remove the profile picture
     profileModal = await channelsPage.openProfileModal();
@@ -40,7 +42,7 @@ test('MM-T2080 Can remove profile pic', {tag: '@account_setting'}, async ({pw}) 
     await profileModal.closeModal();
 
     // * The default profile image is shown again
-    await expect(avatar).not.toHaveAttribute('src', new RegExp(customImageMatch.replace('?', '\\?')));
+    await expect(avatar).not.toHaveAttribute('src', customImageMatch);
 });
 
 /**

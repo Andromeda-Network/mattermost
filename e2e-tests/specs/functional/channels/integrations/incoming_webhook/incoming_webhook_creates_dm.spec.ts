@@ -11,7 +11,7 @@ import {setPostOverrides} from './incoming_webhook_post_helpers';
  */
 test('MM-T639 incoming Webhook creates DM', {tag: ['@channels', '@incoming_webhook']}, async ({pw}) => {
     const incomingWebhookText = 'This is a message to a newly created direct message channel';
-    const {adminClient, team, user} = await pw.initSetup();
+    const {adminClient, adminUser, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'dm-webhook', displayName: 'DM Webhook', unique: true}),
     );
@@ -34,8 +34,8 @@ test('MM-T639 incoming Webhook creates DM', {tag: ['@channels', '@incoming_webho
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
-        // * The DM channel exists with an unread message, open it
-        const dmItem = channelsPage.sidebarLeft.item(user.username);
+        // * The DM channel with the webhook creator (the admin) exists with an unread message, open it
+        const dmItem = channelsPage.sidebarLeft.item(adminUser!.username);
         await expect(dmItem).toHaveClass(/unread-title/);
         await dmItem.click();
 

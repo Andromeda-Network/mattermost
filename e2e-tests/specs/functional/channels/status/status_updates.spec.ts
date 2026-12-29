@@ -15,17 +15,10 @@ const statusLabels = {
 type Status = keyof typeof statusLabels;
 
 /**
- * Verifies the account menu button advertises exactly the given status.
+ * Verifies the account menu button describes the given status.
  */
 async function verifyStatus(page: Page, status: Status) {
-    for (const [key, label] of Object.entries(statusLabels)) {
-        const button = page.getByRole('button', {name: `Status is "${label}". Open user's account menu.`});
-        if (key === status) {
-            await expect(button).toBeVisible();
-        } else {
-            await expect(button).toHaveCount(0);
-        }
-    }
+    await expect(page.locator('#userAccountMenuButtonDescribedBy')).toHaveText(`Status is "${statusLabels[status]}".`);
 }
 
 /**

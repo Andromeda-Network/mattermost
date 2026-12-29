@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, test, withPatchedConfig} from '@mattermost/playwright-lib';
 
 import {createTeamUsers, expectEphemeralMessage, gotoChannelAs} from './helpers';
 
@@ -76,10 +76,10 @@ test('MM-T679 /echo', {tag: '@integrations'}, async ({pw}) => {
     await channelsPage.centerView.postMessage(`/echo ${message} 3`);
 
     // * The message is not shown right away
-    await expect(channelsPage.centerView.container.getByText(message)).toHaveCount(0);
+    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toHaveCount(0);
 
     // * The message is posted after the delay by the current user
-    await expect(channelsPage.centerView.container.getByText(message)).toBeVisible({timeout: 15000});
+    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible({timeout: 15000});
     const lastPost = await channelsPage.getLastPost();
     await expect(lastPost.container).toContainText(user.username);
     await expect(lastPost.container).toContainText(message);
@@ -106,14 +106,16 @@ test(
     'MM-T681 /invite_people error message with no text or text that is not an email address',
     {tag: '@integrations'},
     async ({pw}) => {
-        const {team, user} = await pw.initSetup();
+        const {adminClient, team, user} = await pw.initSetup();
         const {channelsPage} = await gotoChannelAs(pw, user, team.name, 'town-square');
 
-        // # Type "/invite_people 123"
-        await channelsPage.centerView.postMessage('/invite_people 123');
+        await withPatchedConfig(adminClient, {ServiceSettings: {EnableEmailInvitations: true}}, async () => {
+            // # Type "/invite_people 123"
+            await channelsPage.centerView.postMessage('/invite_people 123');
 
-        // * An error asks for one or more valid email addresses
-        await expectEphemeralMessage(channelsPage, 'Please specify one or more valid email addresses');
+            // * An error asks for one or more valid email addresses
+            await expectEphemeralMessage(channelsPage, 'Please specify one or more valid email addresses');
+        });
     },
 );
 

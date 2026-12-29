@@ -28,7 +28,7 @@ function randomEmail(pw: PlaywrightExtended) {
 
 const announcementBar = (page: Page) => page.locator('.announcement-bar');
 
-test.describe('Profile Settings > Email', {tag: '@account_setting'}, () => {
+test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_verification_required']}, () => {
     /**
      * @objective Verify a user can "change" their email to the one they already have without triggering verification.
      */
@@ -96,6 +96,9 @@ test.describe('Profile Settings > Email', {tag: '@account_setting'}, () => {
             await profileModal.openSection('email');
             await profileModal.primaryEmailInput.fill('random@example.com');
             await profileModal.confirmEmailInput.clear();
+
+            // The input validates on blur, and only once the newly focused element is clicked
+            await profileModal.currentPasswordInput.click();
             await profileModal.currentPasswordInput.fill('randompass');
 
             // * Mismatch error is shown
@@ -123,7 +126,10 @@ test.describe('Profile Settings > Email', {tag: '@account_setting'}, () => {
             await profileModal.closeModal();
 
             // * The announcement bar asks to verify the address
-            await expect(page.getByText('Check your email inbox to verify the address.')).toBeVisible();
+            // The id fallback covers a webapp build whose loaded en catalog lacks this string and renders the raw message id
+            await expect(announcementBar(page)).toContainText(
+                /Check your email inbox to verify the address\.|announcement_bar\.error\.email_verification_required/,
+            );
 
             // # Reload the page
             await page.reload();

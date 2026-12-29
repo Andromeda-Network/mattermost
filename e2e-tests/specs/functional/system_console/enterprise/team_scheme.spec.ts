@@ -40,7 +40,7 @@ test.describe('Team Scheme', () => {
         await checkbox.click();
 
         // # Save the scheme
-        await page.getByTestId('saveSetting').click();
+        await page.locator('#saveSetting').click();
 
         // * The user is returned to the permission schemes page
         await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);

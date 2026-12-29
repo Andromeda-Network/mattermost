@@ -97,8 +97,8 @@ export default class Users {
 
         const footer = container.getByTestId('listTableFoot');
         this.paginationInfo = footer.getByTestId('listTableFoot-paginationInfo');
-        this.previousPageButton = footer.getByRole('button', {name: 'Go to previous page'});
-        this.nextPageButton = footer.getByRole('button', {name: 'Go to next page'});
+        this.previousPageButton = footer.getByRole('button', {name: 'Previous page'});
+        this.nextPageButton = footer.getByRole('button', {name: 'Next page'});
         this.rowsPerPageSelector = footer.getByTestId('listTableFoot-pageSize').getByRole('combobox');
     }
 
@@ -118,6 +118,12 @@ export default class Users {
      * Search for users by typing in the search input
      */
     async searchUsers(searchTerm: string) {
+        // Filling the value the box already holds fires no new request, so there is nothing to wait for
+        if ((await this.searchInput.inputValue()) === searchTerm) {
+            await expect(this.usersTable.getColumnHeader('User details')).toBeEnabled();
+            return;
+        }
+
         const responsePromise = waitForUsersReportResponse(this.page, searchTerm);
         await this.searchInput.fill(searchTerm);
         // SystemUsersSearch debounces dispatch by 500ms before fetching.

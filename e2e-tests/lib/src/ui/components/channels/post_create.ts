@@ -69,7 +69,8 @@ export default class ChannelsPostCreate {
         this.removeLabelsTooltip = container.page().getByRole('tooltip', {name: 'Remove all labels'});
         this.suggestionList = container.getByRole('listbox', {name: 'Suggestions'});
         this.suggestionOptions = this.suggestionList.getByRole('option');
-        this.selectedSuggestion = this.suggestionList.getByTestId('suggestion-selected');
+        // Mention suggestions override the suggestion-selected test id, so the selected row is found by its class.
+        this.selectedSuggestion = this.suggestionList.locator('.suggestion--selected');
         this.filePreview = container.getByTestId('file-preview-container');
         this.filePreviewItems = this.filePreview.getByTestId('file-preview-item');
         this.messageTooLongWarning = container.getByText(/Your message is too long\. Character count:/);
@@ -137,7 +138,11 @@ export default class ChannelsPostCreate {
         await this.closePlusMenu();
         await expect(this.input).toBeVisible();
         const messageInputValue = await this.getInputValue();
-        expect(messageInputValue).not.toBe('');
+
+        // A post may carry only attached files, so an empty input is fine when files are attached
+        if ((await this.filePreviewItems.count()) === 0) {
+            expect(messageInputValue).not.toBe('');
+        }
 
         await expect(this.sendMessageButton).toBeVisible();
         await expect(this.sendMessageButton).toBeEnabled();

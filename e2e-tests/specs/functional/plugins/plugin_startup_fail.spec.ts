@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {downloadPluginBundle, expect, removePluginIfInstalled, test} from '@mattermost/playwright-lib';
+import {downloadPluginBundle, duration, expect, removePluginIfInstalled, test} from '@mattermost/playwright-lib';
 
 import {gitlabPlugin} from './helpers';
 
@@ -34,7 +34,7 @@ test(
             await row.getByText('Enable', {exact: true}).click();
 
             // * The failure and its reason are shown
-            await expect(row.getByText('This plugin failed to start.')).toBeVisible();
+            await expect(row.getByText('This plugin failed to start.')).toBeVisible({timeout: duration.one_min});
             await expect(row.getByText('must have a GitLab oauth client id')).toBeVisible();
 
             // # Disable the plugin

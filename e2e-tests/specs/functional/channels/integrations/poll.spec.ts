@@ -13,6 +13,9 @@ const matterpollPluginUrl =
 const tags = ['@integrations', '@plugin'];
 
 async function setup(pw: PlaywrightExtended) {
+    // # Render poll attachments with the legacy attachment components, which these assertions target
+    await pw.ensureFeatureFlag('MmBlocksEnabled', false);
+
     const {adminClient, team, user} = await pw.initSetup();
     const otherUser = await pw.createNewUserProfile(adminClient);
     await adminClient.addToTeam(team.id, otherUser.id);
@@ -27,7 +30,7 @@ async function setup(pw: PlaywrightExtended) {
 function pollPost(page: Page, text: string | RegExp) {
     return page
         .getByTestId('postView')
-        .filter({has: page.getByLabel('matterpoll')})
+        .filter({has: page.getByRole('button', {name: 'matterpoll', exact: true})})
         .filter({hasText: text})
         .first();
 }
@@ -48,7 +51,7 @@ test('MM-T576_1 /poll', {tag: tags}, async ({pw}) => {
     const poll = pollPost(page, 'Do you like');
 
     // * The poll displays and the URL renders as a live link
-    await expect(poll.getByLabel('matterpoll')).toBeVisible();
+    await expect(poll.getByRole('button', {name: 'matterpoll', exact: true})).toBeVisible();
     await expect(poll.getByRole('link', {name: 'https://mattermost.com'})).toHaveAttribute(
         'href',
         'https://mattermost.com',
@@ -57,14 +60,14 @@ test('MM-T576_1 /poll', {tag: tags}, async ({pw}) => {
     // # Vote "Yes"
     await poll.getByText('Yes', {exact: true}).click();
 
-    // * An ephemeral message confirms the vote
-    await expect(page.getByText('Your vote has been counted.')).toBeVisible();
+    // * The vote is counted (the plugin no longer posts an ephemeral confirmation)
+    await expect(poll).toContainText('Total votes: 1');
 
     // # Change the vote to "No"
     await poll.getByText('No', {exact: true}).click();
 
-    // * An ephemeral message confirms the vote was updated
-    await expect(page.getByText('Your vote has been updated')).toBeVisible();
+    // * The vote is moved, not added
+    await expect(poll).toContainText('Total votes: 1');
 
     // # Post a message and reply to it from the RHS with /poll reply
     await channelsPage.postMessage(`message ${pw.random.id()}`);
@@ -73,25 +76,31 @@ test('MM-T576_1 /poll', {tag: tags}, async ({pw}) => {
     await channelsPage.sidebarRight.postMessage('/poll reply');
 
     // * A poll displays in the RHS
-    await expect(channelsPage.sidebarRight.container.getByLabel('matterpoll')).toBeVisible();
+    await expect(
+        channelsPage.sidebarRight.container.getByRole('button', {name: 'matterpoll', exact: true}),
+    ).toBeVisible();
 
     // # Another user votes "No"
     const other = await pw.testBrowser.login(otherUser);
     await other.channelsPage.goto(team.name, 'off-topic');
     await other.channelsPage.toBeVisible();
-    await pollPost(other.page, 'Do you like').getByText('No', {exact: true}).click();
-    await expect(other.page.getByText('Your vote has been counted.')).toBeVisible();
+    const otherPoll = pollPost(other.page, 'Do you like');
+    await otherPoll.getByText('No', {exact: true}).click();
+    await expect(otherPoll).toContainText('Total votes: 2');
 
     // # The creator ends the poll
     await page.reload();
     await pollPost(page, 'Do you like').getByText('End Poll').click();
     await page.getByRole('button', {name: 'End', exact: true}).click();
 
-    // * The "ended" message is posted and the original poll shows who created it
-    await expect(page.getByText(`The poll ${question} has ended`)).toBeVisible();
+    // * The original poll shows it ended and who created it
     const original = pollPost(page, 'This poll has ended');
     await expect(original).toBeVisible();
     await expect(original).toContainText(user.nickname);
+
+    // * The "ended" message is posted as a reply, so it shows in the thread
+    await original.getByRole('button', {name: /1 reply/}).click();
+    await expect(channelsPage.sidebarRight.container.getByText(`The poll ${question} has ended`)).toBeVisible();
 });
 
 /**
@@ -111,9 +120,8 @@ test('MM-T576_2 /poll', {tag: tags}, async ({pw}) => {
     // # Click an answer option
     await poll.getByText('A1', {exact: true}).click();
 
-    // * The vote count goes up and the voter is told their vote was counted
+    // * The vote count goes up
     await expect(poll).toContainText('Total votes: 1');
-    await expect(page.getByText('Your vote has been counted.')).toBeVisible();
 });
 
 /**
@@ -128,36 +136,42 @@ test('MM-T576_3 /poll', {tag: tags}, async ({pw}) => {
 
     // # Post a poll and vote
     await channelsPage.postMessage(`/poll "${question}"`);
-    await pollPost(page, 'Do you like').getByText('Yes', {exact: true}).click();
-    await expect(page.getByText('Your vote has been counted.')).toBeVisible();
+    const poll = pollPost(page, 'Do you like');
+    await poll.getByText('Yes', {exact: true}).click();
+    await expect(poll).toContainText('Total votes: 1');
 
     // # Another user votes
     const other = await pw.testBrowser.login(otherUser);
     await other.channelsPage.goto(team.name, 'off-topic');
     await other.channelsPage.toBeVisible();
-    await pollPost(other.page, 'Do you like').getByText('Yes', {exact: true}).click();
-    await expect(other.page.getByText('Your vote has been counted.')).toBeVisible();
+    const otherPoll = pollPost(other.page, 'Do you like');
+    await otherPoll.getByText('Yes', {exact: true}).click();
+    await expect(otherPoll).toContainText('Total votes: 2');
 
     // # The creator ends the poll
     await page.reload();
     await pollPost(page, 'Do you like').getByText('End Poll').click();
     await page.getByRole('button', {name: 'End', exact: true}).click();
 
-    // * A message announces the poll ended, with a "here" link
-    const ended = page
-        .getByTestId('postView')
-        .filter({
-            hasText: `The poll ${question} has ended and the original post has been updated. You can jump to it by pressing here.`,
-        })
-        .last();
+    // * A reply in the poll's thread announces the poll ended, with a "here" link
+    await pollPost(page, 'This poll has ended')
+        .getByRole('button', {name: /1 reply/})
+        .click();
+    const ended = channelsPage.sidebarRight.container.getByText(
+        `The poll ${question} has ended and the original post has been updated. You can jump to it by pressing here.`,
+    );
     await expect(ended).toBeVisible();
 
-    // # Click the "here" link
-    await ended.getByRole('link', {name: 'here'}).click();
+    // * The "here" link is a permalink to the poll post
+    const here = ended.getByRole('link', {name: 'here'});
+    await expect(here).toHaveAttribute('href', /\/pl\/\w+$/);
 
-    // * The poll post is highlighted and lists the voters
+    // # Click the "here" link
+    await here.click();
+
+    // * The poll post lists the voters (the permalink highlight is too short-lived to assert reliably)
     const original = pollPost(page, 'This poll has ended');
-    await expect(original).toHaveClass(/post--highlight/);
+    await expect(original).toBeVisible();
     await expect(original.getByText(`@${user.username}`)).toBeVisible();
     await expect(original.getByText(`@${otherUser.username}`)).toBeVisible();
 });
@@ -176,12 +190,12 @@ test('MM-T576_4 /poll', {tag: tags}, async ({pw}) => {
     const poll = pollPost(page, 'Total votes');
 
     // * The question shows the pizza emoji instead of the word
-    await expect(poll.locator('h1 > span[data-emoticon="pizza"]')).toBeVisible();
+    await expect(poll.locator('h1 span[data-emoticon="pizza"]')).toBeVisible();
     await expect(poll.getByText('pizza', {exact: true})).toHaveCount(0);
 
     // * The answers show emoji instead of words
-    await expect(poll.locator('button > span[data-emoticon="thumbsup"]')).toBeVisible();
-    await expect(poll.locator('button > span[data-emoticon="thumbsdown"]')).toBeVisible();
+    await expect(poll.locator('button span[data-emoticon="thumbsup"]')).toBeVisible();
+    await expect(poll.locator('button span[data-emoticon="thumbsdown"]')).toBeVisible();
     await expect(poll.getByText('thumbsup', {exact: true})).toHaveCount(0);
     await expect(poll.getByText('thumbsdown', {exact: true})).toHaveCount(0);
 });

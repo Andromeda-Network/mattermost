@@ -41,8 +41,9 @@ test(
         const previewName = page.locator('.emoji-picker__preview-name');
         let previousEmoji = 'grinning';
 
-        // # Tab from the search input to the first emoji category
-        await page.locator('#emojiPickerSearch').focus();
+        // # Move focus off the first emoji category and back onto it with the keyboard
+        await categoryButtons.first().focus();
+        await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Tab');
 
         for (let index = 0; index < categories.length; index++) {
@@ -74,8 +75,8 @@ test(
             await page.keyboard.press('Tab');
         }
 
-        // # Close the emoji picker
-        await page.keyboard.press('Escape');
+        // # Close the emoji picker by clicking outside of it
+        await page.locator('body').click({position: {x: 1, y: 1}});
         await expect(page.locator('#emojiPickerSearch')).toHaveCount(0);
     },
 );

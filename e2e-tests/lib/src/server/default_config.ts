@@ -119,6 +119,8 @@ const onPremServerConfig = (): Partial<TestAdminConfig> => {
             CollapsedThreads: CollapsedThreads.ALWAYS_ON,
             // Server default, listed so the mm_blocks override specs don't leave webhook posts authored as "webhook".
             EnablePostUsernameOverride: false,
+            // Specs create and manage bot accounts; the server default (off) rejects createBot.
+            EnableBotAccountCreation: true,
             // Server default, listed so the self-deleting messages specs don't leave a shorter burn-on-read timer.
             BurnOnReadDurationSeconds: 600,
             // Specs drive the classic textarea composer; rich text specs opt in per user.

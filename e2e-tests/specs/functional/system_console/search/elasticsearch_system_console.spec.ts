@@ -50,6 +50,9 @@ test('MM-T2519 can purge indexes', {tag: tags}, async ({pw}) => {
  * A licensed server with an Elasticsearch cluster reachable at ElasticsearchSettings.ConnectionURL.
  */
 test('MM-T2520 Can perform a bulk index', {tag: tags}, async ({pw}) => {
+    // The index job can take up to 5 minutes, longer than the default test timeout
+    test.setTimeout(7 * 60 * 1000);
+
     const page = await openElasticsearchSettings(pw);
 
     // # Click the Index Now button to start the index

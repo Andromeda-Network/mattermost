@@ -3,11 +3,12 @@
 
 import type {Locator} from '@playwright/test';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {escapeRegExp, expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 async function expectNavRegion(region: Locator, label: string, sortOrder: string) {
-    await expect(region).toHaveAttribute('aria-label', label);
+    // The composer label carries a transient "Login Successful" prefix for the first seconds after login
+    await expect(region).toHaveAttribute('aria-label', new RegExp(`^(Login Successful )?${escapeRegExp(label)}$`));
     await expect(region).toHaveAttribute('data-a11y-sort-order', sortOrder);
     await expect(region).toHaveClass(/a11y__region/);
     await expect(region).toHaveClass(/a11y--active/);
@@ -108,7 +109,10 @@ test.describe('Quick navigation support across different regions in the app', ()
 
             // * The RHS input region reads out correctly
             const editorCell = rhs.locator('#advancedTextEditorCell');
-            await expect(editorCell).toHaveAttribute('aria-label', 'message input complementary region');
+            await expect(editorCell).toHaveAttribute(
+                'aria-label',
+                /^(Login Successful )?message input complementary region$/,
+            );
             await expect(editorCell).toHaveAttribute('data-a11y-sort-order', '2');
             await expect(editorCell).toHaveClass(/a11y__region/);
             await expect(replyTextBox).toHaveClass(/a11y--active/);

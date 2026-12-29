@@ -85,7 +85,7 @@ test(
             'Optional text that appears above the attachment block',
         );
         await expect(post.container.getByRole('link', {name: 'Testing Integration Attachments'})).toBeVisible();
-        await expect(post.container.locator('.mm-blocks-image')).toBeVisible();
+        await expect(post.container.locator('.mm-blocks-image').first()).toBeVisible();
         for (const label of ['Area', 'Iteration', 'State', 'Reason']) {
             await expect(post.container.locator('.mm-blocks-field__label', {hasText: label})).toBeVisible();
         }

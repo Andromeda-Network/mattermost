@@ -90,7 +90,7 @@ async function cancelNavigatingAway(page: Page) {
 }
 
 async function savePage(page: Page) {
-    const saveButton = page.getByTestId('saveSetting');
+    const saveButton = page.locator('#saveSetting');
     await saveButton.click();
     await expect(saveButton).toBeDisabled();
 }
@@ -378,8 +378,11 @@ test.describe('group configuration', () => {
             // # Reload the page
             await page.goto(groupUrl);
 
-            // * The channel is no longer present
-            await verifyNoTeamsOrChannelsIsVisible(page);
+            // * The channel is no longer present; only its team, linked automatically with it, remains
+            await expect(page.locator('.group-teams-and-channels-row')).toHaveCount(1);
+            await expect(
+                page.locator('.group-teams-and-channels--body').getByText(channel.display_name, {exact: true}),
+            ).toHaveCount(0);
         });
     });
 

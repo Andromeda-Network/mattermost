@@ -23,6 +23,15 @@ test('MM-T2088 View and Logout of Active Sessions (Se)', {tag: '@account_setting
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
+    // # Replace the API-created session (reported as "Unknown" platform) with a real browser session
+    await channelsPage.logout();
+    const browserLogin = new LoginPage(page);
+    await browserLogin.toBeVisible();
+    await browserLogin.loginInput.fill(user.username);
+    await browserLogin.passwordInput.fill(user.password);
+    await browserLogin.signInButton.click();
+    await channelsPage.toBeVisible();
+
     // # Open Profile > Security > View and Log Out of Active Sessions
     const profileModal = await channelsPage.openProfileModal();
     await profileModal.openSecurityTab();

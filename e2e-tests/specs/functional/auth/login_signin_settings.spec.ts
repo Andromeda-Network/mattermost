@@ -8,7 +8,7 @@ import {expect, test} from '@mattermost/playwright-lib';
  */
 test(
     'MM-T1769 login placeholder is Email when username sign-in is disabled',
-    {tag: '@authentication'},
+    {tag: ['@authentication', '@signin_restriction']},
     async ({pw}) => {
         const {adminClient} = await pw.getAdminClient();
 
@@ -37,7 +37,7 @@ test(
  */
 test(
     'MM-T1767 login placeholder is Username when email sign-in is disabled',
-    {tag: '@authentication'},
+    {tag: ['@authentication', '@signin_restriction']},
     async ({pw}) => {
         const {adminClient} = await pw.getAdminClient();
 
@@ -61,7 +61,7 @@ test(
  */
 test(
     'MM-T1768 login placeholder is Email or Username when both sign-in methods are enabled',
-    {tag: '@authentication'},
+    {tag: ['@authentication', '@signin_restriction']},
     async ({pw}) => {
         const {adminClient} = await pw.getAdminClient();
 

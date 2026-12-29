@@ -170,7 +170,7 @@ test('MM-T689 capital letter autocomplete, /collapse', {tag: tags}, async ({pw})
         await rhs.postCreate.input.press('Enter');
 
         // * The RHS preview is collapsed and its thumbnail hidden
-        const rhsPost = rhs.container.getByTestId('postView').first();
+        const rhsPost = rhs.container.getByTestId('rhsPostView').first();
         await expect(rhsPost.getByLabel('Toggle Embed Visibility')).toHaveAttribute('data-expanded', 'false');
         await expect(rhsPost.getByLabel('file thumbnail')).toHaveCount(0);
 

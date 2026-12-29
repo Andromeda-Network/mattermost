@@ -82,15 +82,20 @@ test('MM-T946 GM: User deactivated in System Console still displays', {tag: '@sy
     // * Verify the names in the sidebar are ordered alphabetically
     const gmName = `${user1.username}, ${user2.username}`;
     const sidebarItem = channelsPage.sidebarLeft.item(gmName);
+
+    // The current channel is marked "active" on the sidebar row wrapping the link
+    const sidebarRow = sidebarItem.locator(
+        'xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " SidebarChannel ")]',
+    );
     await expect(sidebarItem).toBeVisible();
-    await expect(sidebarItem).toHaveClass(/active/);
+    await expect(sidebarRow).toHaveClass(/active/);
 
     // # Deactivate the first user
     await adminClient.updateUserActive(user1.id, false);
 
     // * Verify the names in the sidebar are still ordered alphabetically
     await expect(sidebarItem).toBeVisible();
-    await expect(sidebarItem).toHaveClass(/active/);
+    await expect(sidebarRow).toHaveClass(/active/);
 
     // # Search for the message sent in the GM
     await channelsPage.searchFor(message);
@@ -210,7 +215,7 @@ test(
         await expect(channelsPage.sidebarRight.container).toBeVisible();
 
         // * Verify the status indicator is shown in the channel header
-        const status = page.locator('#channelHeaderDescription .status');
+        const status = page.locator('.channel-header__top .status');
         await expect(status).toBeVisible();
 
         // # Deactivate the other user

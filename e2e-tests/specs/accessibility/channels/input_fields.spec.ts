@@ -7,11 +7,21 @@ import type {Client4} from '@mattermost/client';
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-async function setup(pw: PlaywrightExtended) {
+async function setup(pw: PlaywrightExtended, {enableGuests = false} = {}) {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
 
     const {adminClient, adminUser, team} = await pw.initSetup();
+    const originalConfig = await adminClient.getConfig();
+    const originalGuestsEnabled = originalConfig.GuestAccountsSettings?.Enable;
+    const originalEmailInvitations = originalConfig.ServiceSettings?.EnableEmailInvitations;
+    if (enableGuests) {
+        // The invite input placeholder is 'Enter a name or email address' only when email invitations are enabled
+        await adminClient.patchConfig({
+            GuestAccountsSettings: {Enable: true},
+            ServiceSettings: {EnableEmailInvitations: true},
+        });
+    }
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'accessibility', displayName: 'accessibility', unique: true}),
     );
@@ -21,7 +31,18 @@ async function setup(pw: PlaywrightExtended) {
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
-    return {adminClient, team, channel, channelsPage, page};
+    return {
+        adminClient,
+        team,
+        channel,
+        channelsPage,
+        page,
+        restore: () =>
+            adminClient.patchConfig({
+                GuestAccountsSettings: {Enable: originalGuestsEnabled},
+                ServiceSettings: {EnableEmailInvitations: originalEmailInvitations},
+            }),
+    };
 }
 
 async function addUsersToChannel(
@@ -38,13 +59,13 @@ async function addUsersToChannel(
     }
 }
 
-// Tabs until the given control is focused (toolbar can contain a varying number of trailing controls)
-async function tabUntilFocused(page: Page, target: Locator, maxTabs = 6) {
-    for (let i = 0; i < maxTabs; i++) {
+// Presses the key until the given control is focused (the toolbar can contain a varying number of plugin controls)
+async function pressUntilFocused(page: Page, target: Locator, key = 'Tab', maxPresses = 6) {
+    for (let i = 0; i < maxPresses; i++) {
         if (await target.evaluate((el) => el === document.activeElement)) {
             return;
         }
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(key);
     }
 }
 
@@ -63,49 +84,53 @@ test(
     'MM-T1456 Verify Accessibility Support in Input fields in Invite People Flow',
     {tag: ['@accessibility', '@guest_accounts']},
     async ({pw}) => {
-        const {channel, channelsPage, page} = await setup(pw);
+        const {channel, channelsPage, page, restore} = await setup(pw, {enableGuests: true});
 
-        // # Open team menu and click 'Invite people'
-        await channelsPage.sidebarLeft.teamMenuButton.click();
-        await channelsPage.teamMenu.invitePeople.click();
+        try {
+            // # Open team menu and click 'Invite people'
+            await channelsPage.sidebarLeft.teamMenuButton.click();
+            await channelsPage.teamMenu.invitePeople.click();
 
-        // # Click invite members if needed
-        await page.locator('.InviteAs').getByTestId('inviteMembersLink').click();
+            // # Click invite members if needed
+            await page.locator('.InviteAs').getByTestId('inviteMembersLink').click();
 
-        // * The copy invite link button is labelled
-        await expect(page.getByTestId('InviteView__copyInviteLink')).toHaveAttribute(
-            'aria-label',
-            /^team invite link/i,
-        );
+            // * The copy invite link button is labelled
+            await expect(page.getByTestId('InviteView__copyInviteLink')).toHaveAttribute(
+                'aria-label',
+                /^team invite link/i,
+            );
 
-        // * The Add or Invite People input is accessible
-        const usersControl = page.locator('.users-emails-input__control');
-        await expect(usersControl).toBeVisible();
-        await expect(usersControl.locator('input')).toHaveAttribute('aria-label', 'Invite People');
-        await expect(usersControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
-        await expect(usersControl.locator('.users-emails-input__placeholder')).toHaveText(
-            'Enter a name or email address',
-        );
+            // * The Add or Invite People input is accessible
+            const usersControl = page.locator('.users-emails-input__control');
+            await expect(usersControl).toBeVisible();
+            await expect(usersControl.locator('input')).toHaveAttribute('aria-label', 'Invite People');
+            await expect(usersControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
+            await expect(usersControl.locator('.users-emails-input__placeholder')).toHaveText(
+                'Enter a name or email address',
+            );
 
-        // # Click on the Invite Guests link
-        await page.getByTestId('inviteGuestLink').click();
+            // # Click on the Invite Guests link
+            await page.getByTestId('inviteGuestLink').click();
 
-        // * The Invite People input is accessible
-        await expect(usersControl).toBeVisible();
-        await expect(usersControl.locator('input')).toHaveAttribute('aria-label', 'Invite People');
-        await expect(usersControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
-        await expect(usersControl.locator('.users-emails-input__placeholder')).toHaveText(
-            'Enter a name or email address',
-        );
+            // * The Invite People input is accessible
+            await expect(usersControl).toBeVisible();
+            await expect(usersControl.locator('input')).toHaveAttribute('aria-label', 'Invite People');
+            await expect(usersControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
+            await expect(usersControl.locator('.users-emails-input__placeholder')).toHaveText(
+                'Enter a name or email address',
+            );
 
-        // * The Search and Add Channels input is accessible
-        const channelsControl = page.locator('.channels-input__control');
-        await expect(channelsControl).toBeVisible();
-        await expect(channelsControl.locator('input')).toHaveAttribute('aria-label', 'Search and Add Channels');
-        await expect(channelsControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
-        await expect(channelsControl.locator('.channels-input__placeholder')).toHaveText(
-            `e.g. ${channel.display_name}`,
-        );
+            // * The Search and Add Channels input is accessible
+            const channelsControl = page.locator('.channels-input__control');
+            await expect(channelsControl).toBeVisible();
+            await expect(channelsControl.locator('input')).toHaveAttribute('aria-label', 'Search and Add Channels');
+            await expect(channelsControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
+            await expect(channelsControl.locator('.channels-input__placeholder')).toHaveText(
+                `e.g. ${channel.display_name}`,
+            );
+        } finally {
+            await restore();
+        }
     },
 );
 
@@ -236,7 +261,7 @@ test(
 
         // # Move focus from the bold button back to the preview button
         await cell.locator('#FormattingControl_bold').focus();
-        await page.keyboard.press('Shift+Tab');
+        await pressUntilFocused(page, cell.locator('#PreviewInputTextButton'), 'Shift+Tab');
 
         // * Tabbing walks through the toolbar controls in order
         const controls: Array<[string, string]> = [
@@ -253,13 +278,13 @@ test(
         ];
         for (const [selector, label] of controls) {
             const control = cell.locator(selector);
+            await pressUntilFocused(page, control);
             await expect(control).toBeFocused();
             await expect(control).toHaveAttribute('aria-label', label);
-            await page.keyboard.press('Tab');
         }
 
         // # Tab past any trailing toolbar controls to reach the + button
-        await tabUntilFocused(page, postCreate.plusButton);
+        await pressUntilFocused(page, postCreate.plusButton);
 
         // * The + button is focused and labelled
         await expect(postCreate.plusButton).toBeFocused();
@@ -298,7 +323,7 @@ test(
         // * Focus is on the preview button, then bold
         await expect(rhs.container.locator('#PreviewInputTextButton')).toBeFocused();
         await expect(rhs.container.locator('#PreviewInputTextButton')).toHaveAttribute('aria-label', 'preview');
-        await page.keyboard.press('Tab');
+        await pressUntilFocused(page, rhs.container.locator('#FormattingControl_bold'));
         await expect(rhs.container.locator('#FormattingControl_bold')).toBeFocused();
         await expect(rhs.container.locator('#FormattingControl_bold')).toHaveAttribute('aria-label', 'bold');
 
@@ -319,18 +344,18 @@ test(
             ['#FormattingControl_ol', 'numbered list'],
         ];
         for (const [selector, label] of hidden) {
-            await expect(page.locator(selector)).toHaveAttribute('aria-label', label);
+            await expect(rhs.container.locator(selector)).toHaveAttribute('aria-label', label);
         }
 
         // # Close the overflow popover
         await overflow.focus();
         await page.keyboard.press('Escape');
-        await expect(page.locator('#FormattingControl_italic')).toHaveCount(0);
+        await expect(rhs.container.locator('#FormattingControl_italic')).toHaveCount(0);
 
         // # Tab past any trailing toolbar controls to the + button
         await overflow.focus();
         await page.keyboard.press('Tab');
-        await tabUntilFocused(page, rhs.postCreate.plusButton);
+        await pressUntilFocused(page, rhs.postCreate.plusButton);
 
         // * The + button is focused and labelled
         await expect(rhs.postCreate.plusButton).toBeFocused();

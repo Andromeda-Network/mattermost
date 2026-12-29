@@ -20,7 +20,7 @@ async function openDndStatusSubMenu(channelsPage: ChannelsPage) {
 }
 
 async function verifyDndUserStatus(page: Page) {
-    await expect(page.getByRole('button', {name: /^Status is "Do not disturb"/})).toBeVisible();
+    await expect(page.locator('#userAccountMenuButtonDescribedBy')).toHaveText('Status is "Do not disturb".');
 }
 
 async function openCustomDndModal(page: Page, channelsPage: ChannelsPage) {

@@ -22,7 +22,7 @@ export class MembersBlock {
         this.container = page.locator(blockId);
         this.rows = this.container.locator('.DataGrid_rows');
         this.searchInput = this.container.locator('.DataGrid_search input[type="text"]');
-        this.saveButton = page.getByTestId('saveSetting');
+        this.saveButton = page.locator('#saveSetting');
         this.confirmModalBody = page.locator('#confirmModalBody');
     }
 

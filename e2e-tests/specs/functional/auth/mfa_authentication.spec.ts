@@ -5,8 +5,18 @@ import type {Page} from '@playwright/test';
 
 import {expect, generateTotp, test} from '@mattermost/playwright-lib';
 
+// The server rejects a TOTP code that was already used, so wait for the next 30s window and return a fresh code
+async function freshTotp(secret: string, usedCode: string) {
+    let code = generateTotp(secret);
+    while (code === usedCode) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        code = generateTotp(secret);
+    }
+    return code;
+}
+
 async function fillMfaCode(page: Page, code: string) {
-    await page.getByPlaceholder('MFA Token').fill(code);
+    await page.getByRole('textbox', {name: 'MFA Token'}).fill(code);
     await page.getByRole('button', {name: 'Submit'}).click();
 }
 
@@ -42,10 +52,12 @@ test(
 
             // # Read the MFA secret and complete the setup with a valid code
             await expect(page).toHaveURL(/mfa\/setup/);
-            const secretText = (await page.locator('#mfa .col-sm-12').first().textContent()) ?? '';
-            const secret = secretText.split(' ')[1];
+            const secretLocator = page.getByText(/^Secret: [A-Z2-7]+$/);
+            await expect(secretLocator).toBeVisible();
+            const secret = ((await secretLocator.textContent()) ?? '').replace('Secret:', '').trim();
             expect(secret).toBeTruthy();
-            await page.getByPlaceholder('MFA Code').fill(generateTotp(secret));
+            const setupCode = generateTotp(secret);
+            await page.getByRole('textbox', {name: 'MFA Code'}).fill(setupCode);
             await page.getByText('Save', {exact: true}).click();
             await page.getByText('Okay', {exact: true}).click();
 
@@ -66,7 +78,7 @@ test(
             await pw.loginPage.goto();
             await pw.loginPage.toBeVisible();
             await pw.loginPage.submitCredentials(user.username, user.password);
-            await fillMfaCode(pw.loginPage.page, generateTotp(secret));
+            await fillMfaCode(pw.loginPage.page, await freshTotp(secret, setupCode));
 
             // * Login is successful only after entering the MFA code
             await expect(pw.loginPage.page).toHaveURL(/town-square/);
@@ -95,14 +107,16 @@ test('MM-T405 MFA - Remove', {tag: ['@authentication', '@mfa']}, async ({pw}) =>
 
     try {
         const {secret} = await adminClient.generateMfaSecret(user.id);
-        await adminClient.updateUserMfa(user.id, true, generateTotp(secret));
+        const enrollCode = generateTotp(secret);
+        await adminClient.updateUserMfa(user.id, true, enrollCode);
 
         // # Sign in with an account using Email authentication and MFA
         await pw.hasSeenLandingPage();
         await pw.loginPage.goto();
         await pw.loginPage.toBeVisible();
         await pw.loginPage.submitCredentials(user.username, user.password);
-        await fillMfaCode(pw.loginPage.page, generateTotp(secret));
+        await fillMfaCode(pw.loginPage.page, await freshTotp(secret, enrollCode));
+        await expect(pw.loginPage.page).toHaveURL(/\/channels\/|\/select_team/);
         await pw.channelsPage.goto(team.name, 'town-square');
         await pw.channelsPage.toBeVisible();
 

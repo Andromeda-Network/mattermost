@@ -29,7 +29,7 @@ async function setup(pw: PlaywrightExtended) {
             await channelsPage.postMessage(`hello from current user: ${pw.random.id()}`);
             lastMessage = `hello from ${otherUser.username}: ${pw.random.id()}`;
             await otherClient.createPost({channel_id: channel.id, message: lastMessage});
-            await expect(channelsPage.centerView.container.getByText(lastMessage)).toBeVisible();
+            await expect(channelsPage.centerView.container.getByText(lastMessage, {exact: true})).toBeVisible();
         }
         return {lastMessage};
     }
@@ -60,6 +60,21 @@ async function shiftTab(page: Page, times: number) {
     }
 }
 
+/**
+ * Moves focus backwards from the formatting bar of the given textbox region until it reaches a control inside a post.
+ * The number of presses depends on the formatting bar controls and the post's controls, so it is not hardcoded.
+ */
+async function focusLastPostControl(page: Page, scope = '') {
+    await page.locator(`${scope} #FormattingControl_bold`.trim()).focus();
+    for (let index = 0; index < 10; index++) {
+        await page.keyboard.press('Shift+Tab');
+        if (await page.evaluate(() => Boolean(document.activeElement?.closest('.post')))) {
+            return;
+        }
+    }
+    throw new Error('Focus never reached a post');
+}
+
 async function expectPostLabel(post: Locator, username: string, labelSuffix: string) {
     await expect(post).toBeFocused();
 
@@ -81,8 +96,7 @@ test.describe('Accessibility Support in Post', () => {
             const postId = await performActionsToLastPost();
 
             // # Shift focus to the last post
-            await page.locator('#FormattingControl_bold').focus();
-            await shiftTab(page, 2);
+            await focusLastPostControl(page);
             await page.keyboard.press('ArrowUp');
             await page.keyboard.press('ArrowDown');
 
@@ -116,8 +130,7 @@ test.describe('Accessibility Support in Post', () => {
             await rhs.postMessage(replyMessage);
 
             // # Shift the focus to the root post
-            await page.locator('#rhsContainer #FormattingControl_bold').focus();
-            await shiftTab(page, 2);
+            await focusLastPostControl(page, '#rhsContainer');
             await page.keyboard.press('ArrowUp');
 
             // * The reader reads out the root post correctly
@@ -128,13 +141,12 @@ test.describe('Accessibility Support in Post', () => {
             );
 
             // # Shift the focus to the reply
-            await page.locator('#rhsContainer #FormattingControl_bold').focus();
-            await shiftTab(page, 2);
+            await focusLastPostControl(page, '#rhsContainer');
             await page.keyboard.press('ArrowUp');
             await page.keyboard.press('ArrowDown');
 
             // * The reader reads out the reply correctly
-            const replyPost = rhs.container.getByTestId('postView').last();
+            const replyPost = rhs.container.getByTestId('rhsPostView').last();
             await expectPostLabel(replyPost, user.username, `replied, ${replyMessage}`);
         },
     );
@@ -150,8 +162,7 @@ test.describe('Accessibility Support in Post', () => {
             await postMessages(5);
 
             // # Shift focus to the last post
-            await page.locator('#FormattingControl_bold').focus();
-            await shiftTab(page, 2);
+            await focusLastPostControl(page);
             await page.keyboard.press('ArrowUp');
 
             // * Focus changes to earlier posts with the up arrow
@@ -176,8 +187,9 @@ test.describe('Accessibility Support in Post', () => {
         const {channel, channelsPage, otherClient, otherUser, page} = await setup(pw);
 
         // # Post a message and open it in the RHS
-        await channelsPage.postMessage(`hello from current user: ${pw.random.id()}`);
-        const rootPost = await channelsPage.getLastPost();
+        const rootMessage = `hello from current user: ${pw.random.id()}`;
+        await channelsPage.postMessage(rootMessage);
+        const rootPost = await channelsPage.centerView.getPostByText(rootMessage);
         const postId = await rootPost.getId();
         await rootPost.hover();
         await rootPost.postMenu.reply();
@@ -193,12 +205,11 @@ test.describe('Accessibility Support in Post', () => {
                 root_id: postId,
             });
         }
-        const posts = rhs.container.getByTestId('postView');
+        const posts = rhs.container.getByTestId('rhsPostView');
         await expect(posts).toHaveCount(7);
 
         // # Shift focus to the last post
-        await page.locator('#rhsContainer #FormattingControl_bold').focus();
-        await shiftTab(page, 2);
+        await focusLastPostControl(page, '#rhsContainer');
         await page.keyboard.press('ArrowUp');
 
         // * Focus changes to earlier posts with the up arrow
@@ -226,7 +237,7 @@ test.describe('Accessibility Support in Post', () => {
 
             // # Shift focus to the last post's first control
             await page.locator('#FormattingControl_bold').focus();
-            await shiftTab(page, 4);
+            await shiftTab(page, 5);
 
             const lastPost = await channelsPage.getLastPost();
             const postId = await lastPost.getId();
@@ -278,8 +289,9 @@ test.describe('Accessibility Support in Post', () => {
         const {channel, channelsPage, otherClient, otherUser, page} = await setup(pw);
 
         // # Post a message, open it in the RHS and add replies from both users
-        await channelsPage.postMessage(`hello from current user: ${pw.random.id()}`);
-        const rootPost = await channelsPage.getLastPost();
+        const rootMessage = `hello from current user: ${pw.random.id()}`;
+        await channelsPage.postMessage(rootMessage);
+        const rootPost = await channelsPage.centerView.getPostByText(rootMessage);
         const rootId = await rootPost.getId();
         await rootPost.hover();
         await rootPost.postMenu.reply();
@@ -291,13 +303,13 @@ test.describe('Accessibility Support in Post', () => {
             message: `reply from ${otherUser.username}: ${pw.random.id()}`,
             root_id: rootId,
         });
-        const lastReply = rhs.container.getByTestId('postView').last();
+        const lastReply = rhs.container.getByTestId('rhsPostView').last();
         await expect(lastReply).toContainText(`reply from ${otherUser.username}`);
         const postId = (await lastReply.getAttribute('id'))?.replace(/^rhsPost_/, '') ?? '';
 
         // # Shift focus to the last post
         await page.locator('#rhsContainer #FormattingControl_bold').focus();
-        await shiftTab(page, 2);
+        await shiftTab(page, 3);
 
         // * Focus is on the time
         await expect(lastReply.locator(`#RHS_COMMENT_time_${postId}`)).toBeFocused();
@@ -346,7 +358,7 @@ test.describe('Accessibility Support in Post', () => {
         // # Another user submits a post
         const message = `verify incoming message from ${otherUser.username}: ${pw.random.id()}`;
         await otherClient.createPost({channel_id: channel.id, message});
-        await expect(channelsPage.centerView.container.getByText(message)).toBeVisible();
+        await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
 
         // * The incoming message is read through the polite live region
         const liveRegion = page.locator('#postListContent .sr-only[aria-live="polite"]');

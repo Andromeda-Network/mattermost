@@ -9,6 +9,8 @@ import type {UserProfile} from '@mattermost/types/users';
 import {expect} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
+import {addTeamToScheme} from '../scheme_helpers';
+
 export const checkboxesTitleToIdMap = {
     ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS:
         'all_users-public_channel-manage_public_channel_members_and_read_groups-checkbox',
@@ -199,10 +201,7 @@ export async function goToPermissionsAndCreateTeamOverrideScheme(page: Page, sch
     await page.goto('/admin_console/user_management/permissions');
     await page.getByTestId('team-override-schemes-link').click();
     await page.locator('#scheme-name').fill(schemeName);
-    await page.getByTestId('add-teams').click();
-    await page.locator('#selectItems input').fill(team.display_name);
-    await page.locator('#multiSelectList').getByRole('option').first().click();
-    await page.locator('#saveItems').click();
+    await addTeamToScheme(page, team.display_name);
     await saveConfigForScheme(page, false);
 }
 

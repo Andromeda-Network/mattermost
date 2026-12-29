@@ -131,5 +131,5 @@ async function verifyImagePreview(pw: PlaywrightExtended, filename: string) {
 
     // The image header sits on top of the thumbnail and intercepts a normal click.
     await thumbnail.evaluate((element: HTMLElement) => element.click());
-    await expect(page.locator('.file-preview-modal').first()).toBeVisible();
+    await expect(page.locator('.file-preview-modal.modal').first()).toBeVisible();
 }

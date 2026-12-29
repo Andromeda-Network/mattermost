@@ -27,6 +27,6 @@ test(
         const post = await channelsPage.getLastPost();
         await expect(post.container.locator('.post-message__text')).toHaveText(message);
         await expect(page.locator('.a11y__popup')).toHaveCount(0);
-        await expect(page.locator('.file-preview-modal')).toHaveCount(0);
+        await expect(page.locator('.file-preview-modal.modal')).toHaveCount(0);
     },
 );

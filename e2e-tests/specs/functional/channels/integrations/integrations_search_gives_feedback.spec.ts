@@ -51,7 +51,7 @@ test('MM-T571 Integration search gives feed back when there are no results', {ta
     const sections = [
         {id: 'incomingWebhooks', message: 'No incoming webhooks match'},
         {id: 'outgoingWebhooks', message: 'No outgoing webhooks match'},
-        {id: 'slashCommands', message: 'No commands match'},
+        {id: 'slashCommands', message: 'No slash commands match'},
         {id: 'botAccounts', message: 'No bot accounts match'},
     ];
 

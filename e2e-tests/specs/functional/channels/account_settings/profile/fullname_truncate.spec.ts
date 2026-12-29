@@ -29,7 +29,7 @@ test.describe('Profile Settings > Full Name', {tag: '@account_setting'}, () => {
 
     test('MM-T2047 Truncated in popover (visual verification)', async ({pw}) => {
         const {adminClient, team, user} = await pw.initSetup();
-        await adminClient.updateUser({id: user.id, first_name: firstName, last_name: lastName} as typeof user);
+        await adminClient.patchUser({id: user.id, first_name: firstName, last_name: lastName});
         const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
@@ -55,9 +55,9 @@ test.describe('Profile Settings > Full Name', {tag: '@account_setting'}, () => {
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
-        // # Open the team members list
+        // # Open the team members list (a regular member only sees "View members")
         await channelsPage.sidebarLeft.teamMenuButton.click();
-        await channelsPage.teamMenu.clickManageMembers();
+        await channelsPage.teamMenu.container.getByRole('menuitem', {name: 'View members'}).click();
         const modal = page.locator('#teamMembersModal');
         await expect(modal).toBeVisible();
 

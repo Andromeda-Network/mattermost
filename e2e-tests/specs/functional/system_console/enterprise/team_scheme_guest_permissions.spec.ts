@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 
 import {expectPermission, setPermission} from './scheme_helpers';
 
@@ -16,6 +16,13 @@ const PERMISSIONS = [
 
 const buttonId = (permission: string) => `guests-guest_${permission}-checkbox`;
 
+let restoreConfig: (() => Promise<void>) | undefined;
+
+test.afterEach(async () => {
+    await restoreConfig?.();
+    restoreConfig = undefined;
+});
+
 /**
  * @objective Verify all guest permissions of a team override scheme can be enabled and disabled and the state persists.
  *
@@ -27,8 +34,11 @@ test('MM- - Enable and Disable all guest permission', {tag: ['@system_console', 
     await pw.skipIfNoLicense();
     await pw.ensurePhase2MigrationCompleted();
 
-    const {adminUser} = await pw.initSetup();
+    const {adminClient, adminUser} = await pw.initSetup();
     const {page} = await pw.testBrowser.login(adminUser!);
+
+    // # The Guests permissions block is only listed when guest accounts are enabled
+    restoreConfig = await patchConfigWithRestore(adminClient, {GuestAccountsSettings: {Enable: true}});
 
     // # Go to the new team override scheme page and give it a unique name
     await page.goto('/admin_console/user_management/permissions/team_override_scheme');
@@ -41,7 +51,7 @@ test('MM- - Enable and Disable all guest permission', {tag: ['@system_console', 
     }
 
     // # Save the scheme
-    await page.getByTestId('saveSetting').click();
+    await page.locator('#saveSetting').click();
     await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
 
     // # Reopen the team scheme
@@ -57,7 +67,7 @@ test('MM- - Enable and Disable all guest permission', {tag: ['@system_console', 
     for (const permission of PERMISSIONS) {
         await setPermission(page, buttonId(permission), false);
     }
-    await page.getByTestId('saveSetting').click();
+    await page.locator('#saveSetting').click();
     await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
 
     // # Reopen the team scheme

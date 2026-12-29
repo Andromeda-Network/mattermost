@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import path from 'node:path';
-
 import {expect, test} from '@mattermost/playwright-lib';
 
 /**
@@ -21,11 +19,11 @@ test('MM-T1508 Accessibility support in different images', {tag: ['@accessibilit
     await expect(channelsPage.globalHeader.userProfileMenu.getByAltText('user profile image')).toBeVisible();
 
     // # Upload an image in a post
-    await channelsPage.postMessage('Image upload', [path.resolve(__dirname, '../../../asset/small-image.png')]);
+    await channelsPage.postMessage('Image upload', ['small-image.png']);
 
-    // * The uploaded image has an accessible label
+    // * The uploaded image in the post body (not the avatar) has an accessible label
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.locator('img').first()).toHaveAttribute(
+    await expect(lastPost.container.locator('.post__body img').first()).toHaveAttribute(
         'aria-label',
         'file thumbnail small-image.png',
     );

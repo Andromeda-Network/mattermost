@@ -42,7 +42,7 @@ test(
         await expect(modal.locator('#appsModalSubmit')).toContainText('Next Step');
         const body = modal.locator('.modal-body');
         await expect(body.getByText('First Name')).toBeVisible();
-        await expect(body.getByText('Email', {exact: true})).toBeVisible();
+        await expect(body.locator('label', {hasText: /^Email/})).toBeVisible();
         await expect(body.locator('.form-group')).toHaveCount(2);
 
         await closeAppsModal(page);
@@ -107,8 +107,8 @@ test('MM-T2550C - Multiform step progression validation', {tag: '@interactive_di
 
     // * Verify validation errors appear and we stay on Step 1
     await expect(modal.locator('#appsModalLabel')).toContainText('Step 1 - Personal Info');
-    await expect(modal.locator('.form-group').filter({hasText: 'First Name'}).locator('.error-text')).toBeVisible();
-    await expect(modal.locator('.form-group').filter({hasText: 'Email'}).locator('.error-text')).toBeVisible();
+    await expect(modal.locator('.form-group').filter({hasText: 'First Name'}).locator('div.error-text')).toBeVisible();
+    await expect(modal.locator('.form-group').filter({hasText: 'Email'}).locator('div.error-text')).toBeVisible();
 
     await closeAppsModal(page);
 });
@@ -149,7 +149,7 @@ test('MM-T2550E - Multiform maintains step-specific content', {tag: '@interactiv
 
     // * Step 1 specific elements
     await expect(body.getByText('First Name')).toBeVisible();
-    await expect(body.getByText('Email', {exact: true})).toBeVisible();
+    await expect(body.locator('label', {hasText: /^Email/})).toBeVisible();
 
     // # Fill and submit Step 1
     await submitStep1(modal, 'Bob', 'bob@company.com');
@@ -159,7 +159,7 @@ test('MM-T2550E - Multiform maintains step-specific content', {tag: '@interactiv
     await expect(body.getByText('Department')).toBeVisible();
     await expect(body.getByText('Experience Level')).toBeVisible();
     await expect(body.getByText('First Name')).toHaveCount(0);
-    await expect(body.getByText('Email', {exact: true})).toHaveCount(0);
+    await expect(body.locator('label', {hasText: /^Email/})).toHaveCount(0);
 
     await closeAppsModal(page);
 });

@@ -27,7 +27,7 @@ async function verifyRole(pw: PlaywrightExtended, role: SystemRole, skipOnCloud:
     const {page} = await pw.testBrowser.login(user);
 
     // * Verify the role permissions match the expected access for every console section
-    await verifyConsoleSectionsForRole(page, role);
+    await verifyConsoleSectionsForRole(page, role, adminClient);
 }
 
 /**

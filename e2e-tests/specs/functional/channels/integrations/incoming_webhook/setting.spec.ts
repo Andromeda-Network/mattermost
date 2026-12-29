@@ -47,7 +47,7 @@ test(
         // * The message appears in the other channel
         await channelsPage.goto(team.name, otherChannel.name);
         await channelsPage.toBeVisible();
-        await expect(channelsPage.centerView.container.getByText(text1)).toBeVisible();
+        await expect(channelsPage.centerView.container.getByText(text1, {exact: true})).toBeVisible();
 
         // # Edit webhook to lock into the original channel
         await setLock(true);
@@ -56,9 +56,11 @@ test(
         const text2 = `${pw.random.id()} - this is from incoming webhook`;
         const rejected = await postHook(text2);
 
-        // * It is rejected
+        // * It is rejected with a forbidden status; the server reports a generic payload error and logs the channel detail
         expect(rejected.status).toBe(403);
-        expect((await rejected.json()).message).toBe('This webhook is not permitted to post to the requested channel.');
+        expect((await rejected.json()).message).toMatch(
+            /^Failed to handle the payload of media type application\/json/,
+        );
 
         // # Edit webhook to not lock into the channel and retry
         await setLock(false);
@@ -67,6 +69,6 @@ test(
         // * The second message appears in the other channel
         await channelsPage.goto(team.name, otherChannel.name);
         await channelsPage.toBeVisible();
-        await expect(channelsPage.centerView.container.getByText(text2)).toBeVisible();
+        await expect(channelsPage.centerView.container.getByText(text2, {exact: true})).toBeVisible();
     },
 );

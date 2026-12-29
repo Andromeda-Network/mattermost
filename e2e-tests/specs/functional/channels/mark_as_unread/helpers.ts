@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {Channel} from '@mattermost/types/channels';
+import {CollapsedThreads} from '@mattermost/types/config';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {expect} from '@mattermost/playwright-lib';
@@ -15,6 +16,9 @@ export type UnreadSetup = Awaited<ReturnType<typeof setupUnreadChannels>>;
  */
 export async function setupUnreadChannels(pw: PlaywrightExtended, {otherUserPrefix = 'other'} = {}) {
     const {adminClient, userClient, team, user} = await pw.initSetup();
+
+    // Replies are displayed in the channel, as these tests expect, only when Collapsed Reply Threads is off
+    await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: CollapsedThreads.DISABLED}});
 
     const channelA = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'channel-a', displayName: 'Channel A', type: 'O'}),

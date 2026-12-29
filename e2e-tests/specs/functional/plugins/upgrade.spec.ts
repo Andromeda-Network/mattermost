@@ -65,9 +65,8 @@ test.describe('Plugin remains enabled when upgraded', () => {
                 await expectPluginStatus(adminClient, demoPluginOld.id, {isActive: true});
 
                 // * The older version of the demo plugin is listed
-                await expect(
-                    page.getByText(new RegExp(`${demoPluginOld.id} - ${demoPluginOld.version}`)),
-                ).toBeVisible();
+                await expect(row.getByTestId('plugin-metadata-id')).toHaveText(demoPluginOld.id);
+                await expect(row.getByTestId('plugin-metadata-version')).toHaveText(`v${demoPluginOld.version}`);
                 await expect(page.getByText('Click or drop plugin bundle to upload')).toBeVisible();
 
                 // # Upload the newer version
@@ -84,7 +83,7 @@ test.describe('Plugin remains enabled when upgraded', () => {
                 await expectPluginStatus(adminClient, demoPlugin.id, {isActive: true});
                 await expect(page.getByText(/Successfully (upgraded|updated) plugin/)).toBeVisible();
                 await expect(row.getByText('This plugin is running.')).toBeVisible({timeout: 120_000});
-                await expect(page.getByText(new RegExp(`${demoPlugin.id} - ${demoPlugin.version}`))).toBeVisible();
+                await expect(row.getByTestId('plugin-metadata-version')).toHaveText(`v${demoPlugin.version}`);
             } finally {
                 await adminClient.patchConfig(restore);
             }

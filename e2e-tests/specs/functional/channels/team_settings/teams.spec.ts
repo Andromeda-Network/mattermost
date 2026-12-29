@@ -270,7 +270,7 @@ test('MM-T2318 Allow anyone to join this team', {tag: '@team_settings'}, async (
 
     // * The user lands in the team's Town Square
     await expect(newUserPage).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
-    await expect(newUserPage.getByRole('heading', {name: 'Beginning of Town Square'})).toBeVisible();
+    await expect(newUserPage.locator('#channelIntro').getByRole('heading', {name: 'Town Square'})).toBeVisible();
 });
 
 /**

@@ -57,7 +57,7 @@ test(
 
             // * The new user lands in the team's Town Square
             await expect(new ChannelsPage(page).sidebarLeft.teamMenuButton).toContainText(team.display_name);
-            await expect(page.getByRole('heading', {name: 'Beginning of Town Square'})).toBeVisible();
+            await expect(page.locator('#channelIntro').getByRole('heading', {name: 'Town Square'})).toBeVisible();
         } finally {
             await restore();
         }

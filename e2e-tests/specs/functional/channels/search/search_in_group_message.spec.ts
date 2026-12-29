@@ -20,14 +20,14 @@ async function setup(pw: PlaywrightExtended) {
     await channelsPage.gotoMessage(team.name, channel.name);
     await channelsPage.toBeVisible();
 
-    return {channelsPage, usernames, otherUsernames};
+    return {channelsPage, otherUsernames};
 }
 
 /**
  * @objective Verify searching with in:[group message members] returns posts from that group message.
  */
 test('S14673 Search "in:[username]" returns results in GMs', {tag: ['@search', '@filesearch']}, async ({pw}) => {
-    const {channelsPage, usernames, otherUsernames} = await setup(pw);
+    const {channelsPage, otherUsernames} = await setup(pw);
     const {searchBox} = channelsPage;
     const {searchInput} = searchBox;
 
@@ -40,10 +40,12 @@ test('S14673 Search "in:[username]" returns results in GMs', {tag: ['@search', '
     await searchInput.pressSequentially('in:');
 
     // # Select the group message from the suggestions
-    await searchBox.container
-        .getByRole('option')
-        .filter({hasText: usernames.join(',')})
-        .click();
+    // The suggestion names the group by its members, and whether the current user is listed is up to the webapp
+    let groupOption = searchBox.container.getByRole('option');
+    for (const username of otherUsernames) {
+        groupOption = groupOption.filter({hasText: username});
+    }
+    await groupOption.click();
 
     // # Press Enter to confirm the channel term, then search for the message
     await searchInput.press('Enter');
@@ -62,7 +64,7 @@ test('S14673 Search "in:[username]" returns results in GMs', {tag: ['@search', '
  * @objective Verify searching with in:[group message members] returns file results from that group message.
  */
 test('Search "in:[username]" returns results file in GMs', {tag: ['@search', '@filesearch']}, async ({pw}) => {
-    const {channelsPage, usernames} = await setup(pw);
+    const {channelsPage, otherUsernames} = await setup(pw);
     const {searchBox} = channelsPage;
     const {searchInput} = searchBox;
 
@@ -72,10 +74,12 @@ test('Search "in:[username]" returns results file in GMs', {tag: ['@search', '@f
     // # Type "in:" in the search input and select the group message
     await channelsPage.globalHeader.openSearch();
     await searchInput.pressSequentially('in:');
-    await searchBox.container
-        .getByRole('option')
-        .filter({hasText: usernames.join(',')})
-        .click();
+    // The suggestion names the group by its members, and whether the current user is listed is up to the webapp
+    let groupOption = searchBox.container.getByRole('option');
+    for (const username of otherUsernames) {
+        groupOption = groupOption.filter({hasText: username});
+    }
+    await groupOption.click();
 
     // # Search for the file name
     await searchInput.pressSequentially('sample-doc');

@@ -14,6 +14,7 @@ import {
     ensurePluginsLoaded,
     removeLicense,
     restoreLicense,
+    restoreLicenseIfRemoved,
     ensureServerDeployment,
     shouldHaveCallsEnabled,
     shouldHaveFeatureFlag,
@@ -94,6 +95,7 @@ import {
     suspendKeycloakUser,
     updateLdapUser,
     upgradeServerImage,
+    restoreLockoutSettings,
 } from './server';
 import {
     toBeFocusedWithFocusVisible,
@@ -116,6 +118,20 @@ import {
 } from './mock_browser_api';
 import {duration, getRandomId, newTestPassword, simpleEmailRe, wait} from './util';
 
+/**
+ * Tags of specs that change server-wide settings that could lock the admin out or break the specs after them if left
+ * behind, one per kind of change. CI dispatches them last, in this order, least disruptive first (the sort-last input
+ * of the dispatch workflows lists the same tags in the same order). After each of them the settings are restored
+ * whatever the outcome. Specs write the literal strings, which the dispatcher reads.
+ */
+const LOCKOUT_SETTING_TAGS = [
+    '@domain_restriction',
+    '@email_verification_required',
+    '@signin_restriction',
+    '@mfa_enforcement',
+];
+const LICENSE_REMOVAL_TAG = '@license_removal';
+
 export {expect} from './expect';
 
 export type ExtendedFixtures = {
@@ -123,6 +139,7 @@ export type ExtendedFixtures = {
     pw: PlaywrightExtended;
     cleanServerEnv: void;
     resetConfigAndRoles: void;
+    destructiveSafetyNet: void;
 };
 
 type AxeBuilderOptions = {
@@ -188,6 +205,24 @@ export const test = base.extend<ExtendedFixtures>({
             }
             await use();
             await restorePendingConfigPatches();
+        },
+        {auto: true},
+    ],
+    destructiveSafetyNet: [
+        // Depends on resetConfigAndRoles so this teardown runs first: restoring the pending config patches needs an
+        // admin that the settings restored here have not locked out.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- listed so it runs before this fixture
+        async ({resetConfigAndRoles}, use, testInfo) => {
+            try {
+                await use();
+            } finally {
+                if (testInfo.tags.some((tag) => LOCKOUT_SETTING_TAGS.includes(tag))) {
+                    await restoreLockoutSettings();
+                }
+                if (testInfo.tags.includes(LICENSE_REMOVAL_TAG)) {
+                    await restoreLicenseIfRemoved();
+                }
+            }
         },
         {auto: true},
     ],

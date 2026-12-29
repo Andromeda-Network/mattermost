@@ -106,3 +106,33 @@ export async function clearAdminLockout(error: unknown): Promise<boolean> {
 
     return true;
 }
+
+/**
+ * Puts every setting that can lock the admin out back to its safe value through mmctl --local, which works whatever
+ * the admin can still do through the API. Used as a safety net after specs that change those settings, so a failing
+ * test cannot leave them behind. No-op without a server container.
+ */
+export async function restoreLockoutSettings() {
+    if (!testConfig.mattermostContainerId) {
+        return;
+    }
+
+    const failures: string[] = [];
+    const settings = new Map<string, string>();
+    for (const fix of Object.values(LOCKOUT_FIXES)) {
+        for (const [key, value] of Object.entries(fix.settings)) {
+            settings.set(key, value);
+        }
+    }
+
+    for (const [key, value] of settings) {
+        const result = await runMmctlLocal(['config', 'set', key, value]);
+        if (result.exitCode !== 0) {
+            failures.push(`${key}: ${result.output}`);
+        }
+    }
+
+    if (failures.length > 0) {
+        throw new Error(`Could not restore the lockout-risk settings through mmctl --local:\n${failures.join('\n')}`);
+    }
+}

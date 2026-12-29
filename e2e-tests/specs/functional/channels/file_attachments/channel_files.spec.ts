@@ -20,11 +20,17 @@ test('MM-T4418 Channel files search', {tag: ['@file_attachments', '@filesearch']
 
     // # Post each of the word and image files
     const filesToPost = [wordFile, wordxFile, imageFile];
-    for (const [index, file] of filesToPost.entries()) {
+    for (const file of filesToPost) {
         await attachFiles(channelsPage, [file]);
         await expect(channelsPage.centerView.postCreate.filePreview.locator('.post-image__thumbnail')).toBeVisible();
         await postAttachedFiles(channelsPage);
-        await expect(page.getByTestId('fileAttachmentList')).toHaveCount(index + 1);
+        // * The file is in the posted message, as a name for documents and as a thumbnail for images
+        await expect(
+            page
+                .getByTestId('fileAttachmentList')
+                .getByText(file)
+                .or(page.getByRole('img', {name: `file thumbnail ${file}`})),
+        ).toBeVisible();
     }
 
     // # Click the channel files icon

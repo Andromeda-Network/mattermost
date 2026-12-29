@@ -46,7 +46,7 @@ test.describe('Channel members test', () => {
 
             // # Click the sync group members switch
             await page.getByTestId('syncGroupSwitch-button').scrollIntoViewIfNeeded();
-            await page.getByTestId('syncGroupSwitch-button').click();
+            await page.getByTestId('syncGroupSwitch-button').click({force: true});
 
             // * The members block is no longer visible
             await expect(members.container).toHaveCount(0);

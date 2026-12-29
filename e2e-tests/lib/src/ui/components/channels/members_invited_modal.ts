@@ -16,7 +16,7 @@ export default class MembersInvitedModal {
     constructor(container: Locator) {
         this.container = container;
 
-        this.doneButton = container.getByRole('button', {name: 'Done'});
+        this.doneButton = container.getByTestId('confirm-done');
         this.inviteMoreButton = container.getByRole('button', {name: 'Invite More People'});
 
         this.sentSection = container.getByTestId('invitation-sent-section');

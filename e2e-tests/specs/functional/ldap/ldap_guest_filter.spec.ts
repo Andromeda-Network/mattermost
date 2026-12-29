@@ -132,7 +132,7 @@ test('MM-T1424 LDAP Guest Filter behavior when Guest Access is disabled', {tag: 
     await adminPage.goto('/admin_console/authentication/saml');
 
     // * Verify the SAML guest attribute is disabled
-    await expect(adminPage.getByRole('heading', {name: 'SAML 2.0'})).toBeVisible();
+    await expect(adminPage.getByTestId('admin-console-header')).toContainText('SAML 2.0');
     await expect(adminPage.getByTestId('SamlSettings.GuestAttributeinput')).toBeDisabled();
 
     // # Log in again as the LDAP user

@@ -4,7 +4,7 @@
 import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {expect, setupFileServer, test, testConfig, sendIncomingWebhook} from '@mattermost/playwright-lib';
+import {expect, setupFileServer, test, sendIncomingWebhook} from '@mattermost/playwright-lib';
 import type {ChannelsPage} from '@mattermost/playwright-lib';
 
 const tag = ['@integrations', '@incoming_webhook'];
@@ -93,6 +93,9 @@ function postHook(payload: Record<string, unknown>) {
 
 test.describe('Incoming webhook Slack formatting', () => {
     test.beforeEach(async ({pw}) => {
+        // # Render attachments with the legacy attachment components, which these assertions target
+        await pw.ensureFeatureFlag('MmBlocksEnabled', false);
+
         const {adminClient, adminUser, team} = await pw.initSetup();
         const patch = await adminClient.patchConfig({
             ServiceSettings: {
@@ -129,27 +132,27 @@ test.describe('Incoming webhook Slack formatting', () => {
     });
 
     /**
-     * @objective Verify an incoming webhook with only an image attachment and fallback text renders text and proxied image.
+     * @objective Verify an incoming webhook with only an image attachment and fallback text renders text and image.
      */
     test('MM-T626 Incoming webhook is only image and fallback text - first payload', {tag}, async () => {
         const text = 'MM-T626-1';
-        const imageSrc = `${testConfig.baseURL}/api/v4/image?url=${encodeURIComponent(wideImageUrl)}`;
+        const imageSrc = wideImageUrl;
 
         // # Post the webhook payload
         await postHook({text, attachments: [{fallback: 'fallback text', image_url: wideImageUrl}]});
 
-        // * The post shows the text and the proxied attachment image
+        // * The post shows the text and the attachment image
         const post = await channelsPage.centerView.getPostByText(text);
         await expect(post.container.locator('.post-message__text')).toHaveText(text);
         await expect(post.container.locator('.attachment__image')).toHaveAttribute('src', imageSrc);
     });
 
     /**
-     * @objective Verify an incoming webhook posted to off-topic with username and icon override renders text and proxied image.
+     * @objective Verify an incoming webhook posted to off-topic with username and icon override renders text and image.
      */
     test('MM-T626 Incoming webhook is only image and fallback text - second payload', {tag}, async () => {
         const text = 'MM-T626-2';
-        const imageSrc = `${testConfig.baseURL}/api/v4/image?url=${encodeURIComponent(wideImageUrl)}`;
+        const imageSrc = wideImageUrl;
 
         // # Post the webhook payload to off-topic and visit it
         await postHook({
@@ -161,7 +164,7 @@ test.describe('Incoming webhook Slack formatting', () => {
         });
         await channelsPage.page.goto(offTopicUrl);
 
-        // * The post shows the text and the proxied attachment image
+        // * The post shows the text and the attachment image
         const post = await channelsPage.centerView.getPostByText(text);
         await expect(post.container.locator('.post-message__text')).toHaveText(text);
         await expect(post.container.locator('.attachment__image')).toHaveAttribute('src', imageSrc);
@@ -240,7 +243,7 @@ test.describe('Incoming webhook Slack formatting', () => {
         const post = await channelsPage.centerView.getPostByText(id);
         const pretext = post.container.locator('.attachment__thumb-pretext');
         await expect(pretext).toContainText(id);
-        await expect(pretext.locator('a.mention-link')).toHaveText(`@${sysadmin.username}`);
+        await expect(pretext.locator('span.mention-link')).toHaveText(`@${sysadmin.username}`);
         await expect(pretext.locator('span[data-emoticon="eyes"]')).toBeVisible();
         await expect(post.container.locator('a.attachment__title-link[href="https://www.google.com"]')).toHaveText(
             'A slack attachment',
@@ -279,7 +282,7 @@ test.describe('Incoming webhook Slack formatting', () => {
         await expect(post.container.locator('.attachment__thumb-pretext')).toContainText(id);
         await expect(post.container.locator('.attachment__thumb-pretext span[data-emoticon="eyes"]')).toBeVisible();
         await expect(
-            post.container.locator('.attachment__body .post-message__text-container a.mention-link'),
+            post.container.locator('.attachment__body .post-message__text-container span.mention-link'),
         ).toHaveText(`@${sysadmin.username}`);
         await expect(post.container.locator('a.attachment__title-link[href="https://www.google.com"]')).toHaveText(
             'A slack attachment',

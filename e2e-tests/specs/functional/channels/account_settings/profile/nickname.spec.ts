@@ -17,7 +17,7 @@ async function openTeamMembersAndSearch(
     firstName: string,
 ) {
     await channelsPage.sidebarLeft.teamMenuButton.click();
-    await channelsPage.teamMenu.clickManageMembers();
+    await channelsPage.teamMenu.container.getByRole('menuitem', {name: 'View members'}).click();
     const modal = channelsPage.page.locator('#teamMembersModal');
     await expect(modal).toBeVisible();
     await modal.locator('#searchUsersInput').fill(firstName);
@@ -123,7 +123,7 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
      * @objective Verify cancelling a nickname edit discards the typed value.
      */
     test('MM-T2061 Nickname should reset on cancel of edit', async ({pw}) => {
-        const {channelsPage} = await setup(pw);
+        const {channelsPage, user} = await setup(pw);
 
         // # Start editing the nickname, type a value and cancel
         const profileModal = await channelsPage.openProfileModal();
@@ -136,8 +136,8 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
         // # Edit the nickname again
         await heading.click();
 
-        // * The input holds the old (empty) nickname
-        await expect(input).toHaveValue('');
+        // * The input holds the old nickname, not the discarded value
+        await expect(input).toHaveValue(user.nickname);
     });
 
     /**

@@ -64,13 +64,20 @@ test(
         await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
-        const {adminUser, team} = await pw.initSetup();
+        const {adminUser, adminClient, team} = await pw.initSetup();
+        const channel = await adminClient.createChannel(
+            pw.random.channel({teamId: team.id, name: 'channel-list', displayName: 'Channel List', unique: true}),
+        );
         const {page} = await pw.testBrowser.login(adminUser);
 
-        // # Open the channel list and find a channel of the new team
+        // # Open the channel list and search for a channel of the new team
         await page.goto('/admin_console/user_management/channels');
-        await page.getByPlaceholder('Search').fill(team.display_name);
-        const row = page.getByTestId('dataGrid-rows').locator(':scope > *').first();
+        await page.getByPlaceholder('Search').fill(channel.display_name);
+        const row = page
+            .getByTestId('dataGrid-rows')
+            .locator(':scope > *')
+            .filter({hasText: channel.display_name})
+            .first();
         await expect(row).toBeVisible();
 
         // # Read the team name shown in the row and open the channel

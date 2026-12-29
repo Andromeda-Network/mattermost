@@ -52,6 +52,9 @@ test('MM-T1813 Display name for bots stays current', {tag: '@bot_accounts'}, asy
         // # Change the display name and post another message as the bot
         const newDisplayName = `NEW ${bot.display_name}`;
         await adminClient.patchBot(bot.user_id, {display_name: newDisplayName});
+
+        // # Post as another user in between, so the bot's next post shows its header instead of collapsing into the first
+        await adminClient.createPost(pw.random.post({channel_id: offTopic.id, user_id: user.id}));
         await botClient.createPost({channel_id: offTopic.id, message: secondMessage, props});
         const secondPost = await channelsPage.centerView.getPostByText(secondMessage);
 

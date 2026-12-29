@@ -18,10 +18,21 @@ const BRAND_IMAGE = 'mattermost-icon_128x128.png';
 
 restoreConfigSectionsAfterEach(['TeamSettings', 'ServiceSettings']);
 
+// The server answers 404 when no brand image exists; that is the state these specs want, so only that case is ignored
+async function deleteBrandImageIfPresent(client: {deleteBrandImage: () => Promise<unknown>}) {
+    try {
+        await client.deleteBrandImage();
+    } catch (error) {
+        if (!/not found/i.test(String((error as Error).message))) {
+            throw error;
+        }
+    }
+}
+
 test.afterEach(async () => {
     // Specs here upload and remove the brand image; leave the server without one
     const {adminClient} = await getAdminClient();
-    await adminClient.deleteBrandImage();
+    await deleteBrandImageIfPresent(adminClient);
 });
 
 /**
@@ -132,7 +143,7 @@ test(
         const {adminUser, adminClient} = await pw.initSetup();
 
         // # Make sure there is no brand image
-        await adminClient.deleteBrandImage();
+        await deleteBrandImageIfPresent(adminClient);
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
         await gotoCustomization(page);
@@ -161,7 +172,7 @@ test(
 
         // # Make sure custom branding is off and there is no brand image
         await adminClient.patchConfig({TeamSettings: {EnableCustomBrand: false}});
-        await adminClient.deleteBrandImage();
+        await deleteBrandImageIfPresent(adminClient);
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
         await gotoCustomization(page);
@@ -233,7 +244,7 @@ test(
         await expect(brandText).toBeVisible();
 
         // * Verify the default emoji is rendered
-        await expect(brandText.locator('span.emoticon')).toHaveAttribute('alt', ':smile:');
+        await expect(brandText.locator('span.emoticon')).toHaveAttribute('aria-label', ':smile:');
 
         // * Verify the list and its two bullets are rendered
         const list = brandText.getByRole('list');

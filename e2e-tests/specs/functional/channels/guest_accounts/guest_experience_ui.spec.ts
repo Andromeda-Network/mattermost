@@ -87,7 +87,13 @@ test('MM-T1354 Verify Guest User Restrictions', {tag: '@guest_account'}, async (
     await popover.close();
 
     // * The guest sees only the town square, off-topic and the shared channel
-    await expect(channelsPage.sidebarLeft.container.locator('.SidebarChannel')).toHaveCount(3);
+    await expect(
+        channelsPage.sidebarLeft.container
+            .locator('.SidebarChannelGroup')
+            .filter({hasText: 'CHANNELS'})
+            .first()
+            .locator('.SidebarChannel'),
+    ).toHaveCount(3);
 
     // # Open the team members dialog
     await channelsPage.sidebarLeft.teamMenuButton.click();

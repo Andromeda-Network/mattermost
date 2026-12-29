@@ -37,7 +37,7 @@ test('MM-T684 /me', {tag: '@integrations'}, async ({pw}) => {
 
     // * The message is posted by the user, formatted like a system message
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('button', {name: user.username})).toBeVisible();
+    await expect(lastPost.container.getByRole('button', {name: user.username}).first()).toBeVisible();
     await expect(lastPost.messageText).toHaveText(message);
     await expect(lastPost.container).toHaveClass(/post--system/);
 });
@@ -55,7 +55,7 @@ test('MM-T685 /me not case-sensitive', {tag: '@integrations'}, async ({pw}) => {
 
     // * The message is posted by the user
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('button', {name: user.username})).toBeVisible();
+    await expect(lastPost.container.getByRole('button', {name: user.username}).first()).toBeVisible();
     await expect(lastPost.messageText).toHaveText(message);
 });
 

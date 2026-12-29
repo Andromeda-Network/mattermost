@@ -34,8 +34,8 @@ test(
         // * Verify initial state
         await expect(modal.locator('#appsModalLabel')).toContainText('Field Refresh Demo');
         const body = modal.locator('.modal-body');
-        await expect(body.getByText('Project Name')).toBeVisible();
-        await expect(body.getByText('Project Type')).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Project Name'})).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Project Type'})).toBeVisible();
         await expect(body.locator('.form-group')).toHaveCount(2);
 
         // # Enter project name first
@@ -51,13 +51,13 @@ test(
         await expect(modal.locator('#appsModalLabel')).toContainText('Field Refresh Demo');
 
         // * Basic fields are still visible, name preserved, selection made
-        await expect(body.getByText('Project Name')).toBeVisible();
-        await expect(body.getByText('Project Type')).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Project Name'})).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Project Type'})).toBeVisible();
         await expect(nameInput).toHaveValue('Web App Project');
         await expect(modal.locator('.react-select__single-value')).toContainText('Web Application');
 
         // * A framework field appears for web application
-        await expect(body.getByText('Framework')).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Framework'})).toBeVisible();
         await expect(body.locator('.form-group')).toHaveCount(3);
 
         await closeAppsModal(page);
@@ -85,7 +85,7 @@ test(
         // * Project name and type selection are preserved, and the platform field appeared
         await expect(nameInput).toHaveValue('My Test Project');
         await expect(modal.locator('.react-select__single-value')).toContainText('Mobile App');
-        await expect(modal.getByText('Platform')).toBeVisible();
+        await expect(modal.locator('label', {hasText: 'Platform'})).toBeVisible();
 
         // # Fill in the platform field and submit
         await pickDialogSelectOption(page, 'Platform', 'React Native');
@@ -124,13 +124,13 @@ test('MM-T2540C - Multiple refresh cycles work correctly', {tag: '@interactive_d
         await refreshed;
 
         // * Basic fields are always present and the name is preserved
-        await expect(modal.getByText('Project Name')).toBeVisible();
-        await expect(modal.getByText('Project Type')).toBeVisible();
+        await expect(modal.locator('label', {hasText: 'Project Name'})).toBeVisible();
+        await expect(modal.locator('label', {hasText: 'Project Type'})).toBeVisible();
         await expect(nameInput).toHaveValue('Multi-Test Project');
         await expect(modal.locator('.react-select__single-value')).toContainText(type);
 
         // * Project-specific field appears dynamically
-        await expect(modal.getByText(field)).toBeVisible();
+        await expect(modal.locator('label', {hasText: field})).toBeVisible();
         await expect(modal.locator('.modal-body .form-group')).toHaveCount(3);
     }
 

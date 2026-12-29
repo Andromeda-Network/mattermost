@@ -30,7 +30,9 @@ test('MM-T673 Prompting to set status to online', {tag: '@integrations'}, async 
         await other.channelsPage.toBeVisible();
 
         // * The status stays offline in the other user's view
-        await expect(other.page.locator('#channelHeaderInfo').getByText('Offline')).toBeVisible();
+        await expect(
+            other.page.locator('#channelHeaderInfo').getByRole('img', {name: 'Offline'}).first(),
+        ).toBeVisible();
         expect((await adminClient.getStatus(user1.id)).status).toBe('offline');
     };
     const second = await pw.testBrowser.login(user2);

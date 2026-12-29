@@ -41,13 +41,13 @@ test(
         const single = modal.locator('.apps-form-file-upload').nth(0);
         await expect(single.locator('label')).toContainText(dialog.elements[0].display_name);
         await expect(single.getByRole('button', {name: 'Choose File', exact: true})).toBeVisible();
-        await expect(single.locator('.help-text')).toBeVisible();
+        await expect(single.locator('.help-text').first()).toBeVisible();
 
         // * Verify multiple_files form-group renders with its label, button and help text
         const multiple = modal.locator('.apps-form-file-upload').nth(1);
         await expect(multiple.locator('label')).toContainText(dialog.elements[1].display_name);
         await expect(multiple.getByRole('button', {name: 'Choose Files', exact: true})).toBeVisible();
-        await expect(multiple.locator('.help-text')).toBeVisible();
+        await expect(multiple.locator('.help-text').first()).toBeVisible();
 
         // * Verify footer buttons
         await expect(modal.locator('#appsModalCancel')).toHaveText('Cancel');
@@ -150,7 +150,7 @@ test(
 
         // * Verify the modal is still visible and the inline required error renders on the file field
         await expect(modal).toBeVisible();
-        await expect(modal.locator('.apps-form-file-upload').nth(0).locator('.error-text')).toContainText(
+        await expect(modal.locator('.apps-form-file-upload').nth(0).locator('div.error-text')).toContainText(
             'This field is required',
         );
 

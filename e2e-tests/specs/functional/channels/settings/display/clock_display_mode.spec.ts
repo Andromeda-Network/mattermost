@@ -38,6 +38,18 @@ async function setClockDisplay(channelsPage: ChannelsPage, format: '12' | '24') 
     await modal.close();
 }
 
+// The RHS thread shows relative times ("now", "5 minutes ago"), so its clock format is read from the time tooltip,
+// which also shows the seconds.
+async function expectTooltipClockFormat(post: Locator, message: string, timeFormat: string) {
+    await expect(post.locator('.post-message__text').first()).toHaveText(message);
+    const time = post.locator('time').first();
+    await expect(time).toHaveAttribute('datetime', /.+/);
+    const datetime = (await time.getAttribute('datetime')) as string;
+    const expected = dayjs(datetime).format(timeFormat.replace('mm', 'mm:ss'));
+    await time.hover();
+    await expect(post.page().getByRole('tooltip').last()).toContainText(expected.replace(/\u202f|\u00a0/g, ' '));
+}
+
 async function expectClockFormat(post: Locator, message: string, timeFormat: string) {
     await expect(post.locator('.post-message__text').first()).toHaveText(message);
     const time = post.locator('time').first();
@@ -78,9 +90,9 @@ async function verifyThread(channelsPage: ChannelsPage, timeFormat: string) {
     await expectClockFormat(center.last(), mainMessage, timeFormat);
 
     // * The main message and both replies in the RHS use the format
-    await expectClockFormat(rhsPosts.filter({hasText: mainMessage}), mainMessage, timeFormat);
-    await expectClockFormat(rhsPosts.filter({hasText: replyMessage1}), replyMessage1, timeFormat);
-    await expectClockFormat(rhsPosts.filter({hasText: replyMessage2}), replyMessage2, timeFormat);
+    await expectTooltipClockFormat(rhsPosts.filter({hasText: mainMessage}), mainMessage, timeFormat);
+    await expectTooltipClockFormat(rhsPosts.filter({hasText: replyMessage1}), replyMessage1, timeFormat);
+    await expectTooltipClockFormat(rhsPosts.filter({hasText: replyMessage2}), replyMessage2, timeFormat);
 }
 
 /**

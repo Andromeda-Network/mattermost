@@ -132,7 +132,7 @@ test(
         await channelSettings.close();
 
         // * The channel name is updated with extra spaces trimmed
-        await expect(channelsPage.centerView.header.title).toHaveText(new RegExp(`${firstWord} ${secondWord}`));
+        await expect(channelsPage.centerView.header.title).toHaveText(`${firstWord} ${secondWord}`);
 
         // * The channel URL is updated with the spaces replaced by dashes
         await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${firstWord}--${secondWord}$`));

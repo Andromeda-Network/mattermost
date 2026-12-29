@@ -45,7 +45,7 @@ test('MM-T1100 Lock Teammate Name Display for all users', {tag: '@system_console
         const settings = await channelsPage.openSettings();
         const display = await settings.openDisplayTab();
         await display.teammateNameDisplayEditButton.click();
-        await display.container.getByRole('radio', {name: 'Show first and last name'}).check();
+        await display.container.getByRole('radio', {name: 'Show first and last name', exact: true}).check();
         await display.container.getByRole('button', {name: 'Save', exact: true}).click();
 
         // * Verify the description changed to first and last name

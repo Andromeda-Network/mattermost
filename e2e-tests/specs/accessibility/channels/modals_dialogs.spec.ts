@@ -12,7 +12,8 @@ async function verifyModal(page: Page, openItem: () => Promise<void>, name: stri
     // * The dialog and its heading are exposed with the expected name
     const dialog = page.getByRole('dialog', {name});
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', {name})).toBeVisible();
+    const headingName = typeof name === 'string' ? new RegExp(`^${name}$`, 'i') : name;
+    await expect(dialog.getByRole('heading', {name: headingName}).first()).toBeVisible();
 
     // # Close the dialog
     await dialog.getByRole('button', {name: 'Close'}).click();
@@ -49,12 +50,10 @@ test(
         await expect(page.getByRole('menu').first()).toBeVisible();
         await verifyModal(page, () => channelsPage.teamMenu.manageMembers.click(), `${team.display_name} Members`);
 
-        // * Verify the accessibility support in the Edit Header dialog of a channel
+        // * Verify the accessibility support in the Edit Header dialog of a channel, opened with the /header command
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        const channelMenu = await channelsPage.openChannelMenu();
-        await expect(page.getByRole('menu').first()).toBeVisible();
-        await verifyModal(page, () => channelMenu.openEditHeader(), 'Edit Header for Off-Topic');
+        await verifyModal(page, () => channelsPage.postMessage('/header'), 'Edit Header for Off-Topic');
 
         // * Verify the accessibility support in the Channel Settings dialog, which now hosts rename and purpose editing
         await channelsPage.sidebarLeft.teamMenuButton.focus();
@@ -93,13 +92,16 @@ test(
         // * Both channel members are listed with their avatar and username
         const adminRow = panel.getByTestId(`memberline-${adminUser!.id}`);
         const userRow = panel.getByTestId(`memberline-${user.id}`);
-        await expect(adminRow.getByText(`@${adminUser!.username}`)).toBeVisible();
-        await expect(userRow.getByText(`@${user.username}`)).toBeVisible();
+        await expect(adminRow).toContainText(adminUser!.username);
+        await expect(userRow).toContainText(user.username);
 
-        // # Focus the search input and tab forward
-        const search = panel.getByPlaceholder('Search members');
-        await search.focus();
-        await expect(search).toBeFocused();
+        // * The members search only appears once the channel has 20 or more members
+        await expect(panel.getByPlaceholder('Search members')).toHaveCount(0);
+
+        // # Focus the first button of the panel and tab forward
+        const firstButton = panel.locator('button').first();
+        await firstButton.focus();
+        await expect(firstButton).toBeFocused();
         await page.keyboard.press('Tab');
 
         // * Focus stays inside the panel and lands on an interactive element

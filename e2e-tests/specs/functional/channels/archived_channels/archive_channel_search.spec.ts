@@ -13,6 +13,9 @@ test(
         const {adminClient, team, user} = await pw.initSetup();
         const channel = await adminClient.createPublicChannel(team.id, `Pineapple ${pw.random.id()}`);
         await adminClient.addToChannel(user.id, channel.id);
+
+        // Unarchiving a channel requires the manage_team permission, so make the user a team admin
+        await adminClient.updateTeamMemberSchemeRoles(team.id, user.id, true, true);
         const message = `pineapple ${pw.random.id()}`;
         await adminClient.createPost({channel_id: channel.id, user_id: user.id, message});
 
@@ -119,10 +122,10 @@ test('MM-T1710 archived channels are not listed on the "in:" autocomplete', {tag
     await channelsPage.searchBox.searchInput.fill('in:off-topic');
 
     // * Verify the control channel is suggested, which means the suggestion list has loaded
-    await expect(page.getByTestId('off-topic')).toBeVisible();
+    await expect(page.getByRole('option').filter({hasText: '~off-topic'})).toBeVisible();
 
     await channelsPage.searchBox.searchInput.fill(`in:${channel.name}`);
 
     // * Verify the archived channel is not listed
-    await expect(page.getByTestId(channel.name)).not.toBeVisible();
+    await expect(page.getByRole('option').filter({hasText: `~${channel.name}`})).toHaveCount(0);
 });

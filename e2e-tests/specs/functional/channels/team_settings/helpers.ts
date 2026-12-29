@@ -227,7 +227,7 @@ export async function createTeamAdmin(adminClient: Client4, teamId: string) {
         {user_id: user.id, category: 'onboarding_task_list', name: 'onboarding_task_list_open', value: 'false'},
     ]);
     await adminClient.addToTeam(teamId, user.id);
-    await adminClient.updateTeamMemberRoles(teamId, user.id, ['team_user', 'team_admin']);
+    await adminClient.updateTeamMemberSchemeRoles(teamId, user.id, true, true);
 
     return user;
 }

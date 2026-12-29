@@ -126,9 +126,15 @@ test('MM-T1386 Verify when different feature settings are disabled', {tag: '@gue
     await page.reload();
     await channelsPage.toBeVisible();
 
-    // # Invite a guest by email
+    // # Type an email in the guest invite input
     const email = `temp-${pw.random.id()}@mattermost.com`;
-    modal = await inviteGuest(channelsPage, email, 1, email, 'Town Square', false);
+    modal = await openInviteModal(channelsPage);
+    await usersInput(modal).click();
+    await usersInput(modal).pressSequentially(email, {delay: 20});
+
+    // * No email invitation is offered, only a "no one found" message
+    await expect(modal.getByRole('option')).toHaveCount(0);
+    await expect(modal).toContainText(`No one found matching ${email}`);
 
     // * The Invite button is disabled
     await expect(modal.getByTestId('inviteButton')).toBeDisabled();

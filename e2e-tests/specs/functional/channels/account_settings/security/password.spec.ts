@@ -17,10 +17,17 @@ async function openPasswordEditor(pw: PlaywrightExtended) {
     await profileModal.container.locator('#passwordEdit').click();
 
     const enterPasswords = async (current: string, next: string, confirm: string) => {
+        // Click each field before filling it: the inputs validate on blur, and only once the newly
+        // focused element receives a click, so a bare focus change leaves the previous field unvalidated.
+        const newPasswordInput = profileModal.container.locator('#newPassword');
+        const confirmPasswordInput = profileModal.container.locator('#confirmPassword');
+        await profileModal.currentPasswordInput.click();
         await profileModal.currentPasswordInput.fill(current);
-        await profileModal.container.locator('#newPassword').fill(next);
-        await profileModal.container.locator('#confirmPassword').fill(confirm);
-        await profileModal.currentPasswordInput.focus();
+        await newPasswordInput.click();
+        await newPasswordInput.fill(next);
+        await confirmPasswordInput.click();
+        await confirmPasswordInput.fill(confirm);
+        await profileModal.currentPasswordInput.click();
         await profileModal.currentPasswordInput.blur();
     };
 
@@ -113,8 +120,10 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
         // * The old password still works
         await loginPage.passwordInput.fill(user.password);
         await loginPage.signInButton.click();
+        await channelsPage.toBeVisible();
         await channelsPage.goto(team.name, 'off-topic');
-        await expect(page.locator('#channelHeaderTitle')).toContainText('Off-Topic');
+        await channelsPage.toBeVisible();
+        await channelsPage.centerView.header.toHaveTitle('Off-Topic');
     });
 
     /**

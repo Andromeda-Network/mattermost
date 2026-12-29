@@ -24,6 +24,16 @@ test(
         const {adminUser} = await setup(pw);
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
 
+        // # Report an Enterprise license whatever tier the server is running, since the panel depends on the tier
+        await page.route('**/api/v4/license/client*', async (route) => {
+            const response = await route.fetch();
+            const license = await response.json();
+            await route.fulfill({
+                response,
+                json: {...license, SkuName: 'Enterprise', SkuShortName: 'enterprise'},
+            });
+        });
+
         // # Open Edition and License
         await page.goto('/admin_console/about/license');
         await systemConsolePage.header.toHaveTitle('Edition and License');

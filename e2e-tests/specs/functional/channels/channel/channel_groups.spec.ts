@@ -1,7 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {deleteLdapGroup, expect, test} from '@mattermost/playwright-lib';
+
+import {createLinkedLdapGroup, provisionLdapUser} from '../../ldap/ldap_group_helpers';
 
 /**
  * @objective Verify the Add Groups modal of a group-constrained channel lists fewer groups once the parent team is group-constrained.
@@ -16,22 +18,28 @@ test('limits the listed groups if the parent team is group-constrained', {tag: '
 
     const {adminUser, adminClient, team} = await pw.initSetup();
 
-    // # Link 2 LDAP groups
-    const ldapGroups = await adminClient.getLdapGroups();
-    const groups = [];
-    for (let i = 0; i < 2; i++) {
-        groups.push(await adminClient.linkLdapGroup(ldapGroups.groups[i].primary_key));
+    // # Create 3 LDAP groups in the (initially empty) directory and link them
+    const {ldapUser} = await provisionLdapUser(pw);
+    const linked = [];
+    for (let i = 0; i < 3; i++) {
+        linked.push(await createLinkedLdapGroup(pw, adminClient, [ldapUser.username]));
     }
+    const groups = linked.map(({group}) => group);
 
     try {
-        // # Associate one group to the team and group-constrain the channel
+        // # Associate one group to the team, link another to the channel (a channel can only be group-constrained with a
+        // linked group) and group-constrain the channel
         await adminClient.linkGroupSyncable(groups[0].id, team.id, 'team', {auto_add: true});
         const offTopic = await adminClient.getChannelByName(team.id, 'off-topic');
+        await adminClient.addToChannel(adminUser!.id, offTopic.id);
+        await adminClient.linkGroupSyncable(groups[1].id, offTopic.id, 'channel', {auto_add: true});
         await adminClient.patchChannel(offTopic.id, {group_constrained: true});
 
         const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
         await channelsPage.goto(team.name, 'off-topic');
-        await channelsPage.toBeVisible();
+
+        // * The channel is shown
+        await expect(channelsPage.centerView.header.container).toBeVisible();
 
         const openAddGroupsModal = async () => {
             await channelsPage.centerView.header.openChannelMenu();
@@ -42,7 +50,7 @@ test('limits the listed groups if the parent team is group-constrained', {tag: '
         // # Open the Add Groups modal
         await openAddGroupsModal();
 
-        // * At least 2 groups are listed
+        // * The groups not yet linked to the channel are listed, including the team's group and the unlinked one
         const rows = page.locator('#addGroupsToChannelModal .more-modal__row');
         await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2);
         const beforeCount = await rows.count();
@@ -50,6 +58,7 @@ test('limits the listed groups if the parent team is group-constrained', {tag: '
         // # Group-constrain the parent team and open the modal again
         await adminClient.patchTeam({id: team.id, group_constrained: true});
         await channelsPage.goto(team.name, 'off-topic');
+        await expect(channelsPage.centerView.header.container).toBeVisible();
         await openAddGroupsModal();
 
         // * Only one group less is listed
@@ -57,6 +66,9 @@ test('limits the listed groups if the parent team is group-constrained', {tag: '
     } finally {
         for (const group of groups) {
             await adminClient.unlinkLdapGroup(group.remote_id!);
+        }
+        for (const {name} of linked) {
+            await deleteLdapGroup(name);
         }
     }
 });

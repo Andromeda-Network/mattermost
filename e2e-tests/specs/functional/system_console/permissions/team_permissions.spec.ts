@@ -196,7 +196,7 @@ test(
         await channelsPage.sidebarRight.addMembersButton.click();
         const addModal = channelsPage.getAddPeopleToChannelModal();
         await addModal.search(otherUser.username);
-        await addModal.container.getByText(`@${otherUser.username}`).first().click();
+        await addModal.container.locator('#multiSelectList > *').first().click();
         await addModal.addButton.click();
         await expect(addModal.container).not.toBeVisible();
 

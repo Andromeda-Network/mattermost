@@ -92,8 +92,8 @@ test('MM-T331 Image link preview - Collapse and expand', {tag: '@file_attachment
             await rhsInput.fill('/expand ');
             await rhsInput.press('Enter');
 
-            // * Verify all image previews expand back open
-            await expect(page.getByLabel('file thumbnail')).toHaveCount(4);
+            // * Verify all image previews expand back open: the root post in the center channel, and the root post and the reply in the RHS (collapsed reply threads keeps the reply out of the center channel)
+            await expect(page.getByLabel('file thumbnail')).toHaveCount(3);
         },
     );
 });
@@ -130,7 +130,7 @@ test('MM-T2389 Inline markdown image links open with preview modal', {tag: '@fil
             const inlineImage = post.getInlineImage(markdownImageText);
             await expect(inlineImage).toBeVisible();
             await expect(inlineImage).toHaveCSS('cursor', 'pointer');
-            await expect(inlineImage).toHaveAttribute('src', new RegExp(encodeURIComponent(markdownImageSrc)));
+            await expect(inlineImage).toHaveAttribute('src', proxiedImageSrc(markdownImageSrc));
 
             // # Click on the image
             await inlineImage.click();
@@ -154,7 +154,7 @@ const minWidthHeightImages = [
         filename: 'image-20x20.jpg',
         originalSize: {width: 20, height: 20},
         thumbnailSize: {width: 20, height: 20},
-        containerSize: {height: 46},
+        containerSize: {height: 48},
     },
     {
         filename: 'image-50x50.jpg',
@@ -175,27 +175,27 @@ const minWidthHeightImages = [
         filename: 'image-40x400.jpg',
         originalSize: {width: 40, height: 400},
         thumbnailSize: {width: 35, height: 350},
-        containerSize: {width: 46},
+        containerSize: {width: 48},
     },
     {
         filename: 'image-400x40.jpg',
         originalSize: {width: 400, height: 40},
         thumbnailSize: {width: 400, height: 40},
-        containerSize: {height: 46},
+        containerSize: {height: 48},
     },
     {
         // The thumbnail is scaled down to the width of the center channel, so only its aspect ratio is fixed
         filename: 'image-1000x40.jpg',
         originalSize: {width: 1000, height: 40},
         scaledToFit: true,
-        containerSize: {height: 46},
+        containerSize: {height: 48},
     },
     {
         // The thumbnail and the preview are scaled down to the viewport, so only the aspect ratio is fixed
         filename: 'image-1600x40.jpg',
         originalSize: {width: 1600, height: 40},
         scaledToFit: true,
-        containerSize: {height: 46},
+        containerSize: {height: 48},
     },
 ];
 
@@ -225,7 +225,9 @@ test(
 
             // * Verify the container of small images has the expected size
             if (containerSize) {
-                const container = await post.container.locator('.small-image__container').first().boundingBox();
+                const smallContainer = post.container.locator('.small-image__container').first();
+                await expect(smallContainer).toBeVisible();
+                const container = await smallContainer.boundingBox();
                 if (containerSize.width === undefined) {
                     expectCloseTo(container?.height, containerSize.height);
                 } else {
@@ -236,8 +238,9 @@ test(
             // * Verify the dimensions of the thumbnail
             const thumbnailBox = await thumbnail.boundingBox();
             if ('thumbnailSize' in image && image.thumbnailSize) {
-                expectCloseTo(thumbnailBox?.height, image.thumbnailSize.height);
-                expectCloseTo(thumbnailBox?.width, image.thumbnailSize.width);
+                // The thumbnail of a small image is drawn with a 1px border on each side
+                expectCloseTo(thumbnailBox?.height, image.thumbnailSize.height, 2);
+                expectCloseTo(thumbnailBox?.width, image.thumbnailSize.width, 2);
             } else {
                 expect(thumbnailBox?.width).toBeLessThanOrEqual(originalSize.width);
                 expectCloseTo(
@@ -247,8 +250,9 @@ test(
                 );
             }
 
-            // # Open the file preview
-            await thumbnail.click();
+            // # Open the file preview from the keyboard, as the hover toolbar re-renders over small images and blocks clicks
+            await thumbnail.focus();
+            await thumbnail.press('Enter');
             const modal = getFilePreviewModal(page);
             await modal.toBeVisible();
 
@@ -265,8 +269,16 @@ test(
                     1,
                 );
             } else {
-                expectCloseTo(previewBox?.height, originalSize.height);
-                expectCloseTo(previewBox?.width, originalSize.width);
+                // The preview animates open, so wait for it to settle at the original size
+                await expect
+                    .poll(async () => {
+                        const box = await previewImage.boundingBox();
+                        return Math.max(
+                            Math.abs((box?.height ?? 0) - originalSize.height),
+                            Math.abs((box?.width ?? 0) - originalSize.width),
+                        );
+                    })
+                    .toBeLessThanOrEqual(1);
             }
 
             // # Close the modal

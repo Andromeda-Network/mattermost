@@ -59,10 +59,7 @@ test(
             await expect(
                 post1.container.locator('.post__header').getByRole('button', {name: payload1.username}),
             ).toBeVisible();
-            await expect(post1.profileIcon.locator('img')).toHaveAttribute(
-                'src',
-                `${testConfig.baseURL}/api/v4/image?url=${encodeURIComponent(iconUrl)}`,
-            );
+            await expect(post1.profileIcon.locator('img')).toHaveAttribute('src', iconUrl);
 
             // # Disable username and icon override and reload the channel
             await setPostOverrides(adminClient, false, false);
