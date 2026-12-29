@@ -56,6 +56,16 @@ on:
         required: false
         default: "true"
         description: "Set to 'false' to skip tests and post a success status without running E2E"
+      workers:
+        type: number
+        required: false
+        default: 60
+        description: "Dispatch workers for the full run. Capped runs (max_specs) need far fewer."
+      max_specs:
+        type: string
+        required: false
+        default: ""
+        description: "Cap the run at this many spec files, rotating through the suite deterministically. Empty runs every spec."
       run_rolling_upgrades:
         type: string
         required: false
@@ -235,7 +245,8 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright-template.yml
     with:
-      workers: 30
+      workers: ${{ inputs.workers }}
+      max_specs: ${{ inputs.max_specs }}
       enabled_docker_services: "postgres inbucket"
       commit_sha: ${{ inputs.commit_sha }}
       branch: ${{ needs.generate-build-variables.outputs.branch }}

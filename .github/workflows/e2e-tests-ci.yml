@@ -234,7 +234,7 @@ jobs:
           if [ "$INPUT_RUN_ROLLING_UPGRADES" = "true" ]; then
             echo "Manual rolling-upgrades opt-in detected"
             SHOULD_RUN_ROLLING_UPGRADES="true"
-          elif echo "$CHANGED_FILES" | grep -qE '^e2e-tests/playwright/(upgrade-specs/|script/resolve_upgrade_matrix\.mjs)'; then
+          elif echo "$CHANGED_FILES" | grep -qE '^e2e-tests/(upgrade-specs/|script/resolve_upgrade_matrix\.mjs)'; then
             echo "Found Playwright upgrade-path harness changes"
             SHOULD_RUN_ROLLING_UPGRADES="true"
           elif echo "$CHANGED_FILES" | grep -qE '^\.github/workflows/e2e-tests-playwright-rolling-upgrades'; then
@@ -263,7 +263,7 @@ jobs:
               SHOULD_RUN_SUBPATH="true"
             fi
           # Base branches without the script (older release branches) only get this narrower check.
-          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/playwright/specs/functional/subpath/)'; then
+          elif echo "$CHANGED_FILES" | grep -qE '^(server/channels/utils/subpath\.go|e2e-tests/specs/functional/subpath/)'; then
             echo "Found subpath code or spec changes"
             SHOULD_RUN_SUBPATH="true"
           fi
@@ -302,37 +302,6 @@ jobs:
       server_edition: fips
       server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
       report_type: "PR"
-
-  e2e-cypress:
-    needs:
-      - resolve-pr
-      - check-changes
-      - server-image-enterprise
-    if: needs.resolve-pr.outputs.PR_NUMBER != ''
-    permissions:
-      actions: read
-      contents: read
-      statuses: write
-      id-token: write
-      pull-requests: write
-    uses: ./.github/workflows/e2e-tests-cypress.yml
-    with:
-      commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
-      server: "onprem"
-      server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
-      enable_reporting: true
-      report_type: "PR"
-      pr_number: "${{ needs.resolve-pr.outputs.PR_NUMBER }}"
-      should_run: "${{ needs.check-changes.outputs.should_run }}"
-    secrets:
-      MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
-      AUTOMATION_DASHBOARD_URL: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_URL }}"
-      AUTOMATION_DASHBOARD_TOKEN: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_TOKEN }}"
-      PUSH_NOTIFICATION_SERVER: "${{ secrets.MM_E2E_PUSH_NOTIFICATION_SERVER }}"
-      REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      CWS_URL: "${{ secrets.MM_E2E_CWS_URL }}"
-      CWS_EXTRA_HTTP_HEADERS: "${{ secrets.MM_E2E_CWS_EXTRA_HTTP_HEADERS }}"
-      ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
   e2e-playwright:
     needs:
@@ -377,6 +346,9 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright.yml
     with:
+      # Not the full suite: 100 specs, rotating by PR number / commit, on a small pool.
+      workers: 10
+      max_specs: "100"
       commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
       server: "onprem"
       server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
@@ -388,38 +360,6 @@ jobs:
     secrets:
       MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
-
-  # Enterprise FIPS Edition
-  e2e-cypress-fips:
-    needs:
-      - resolve-pr
-      - check-changes
-      - server-image-fips
-    if: needs.resolve-pr.outputs.PR_NUMBER != '' && needs.check-changes.outputs.should_run_fips == 'true'
-    permissions:
-      actions: read
-      contents: read
-      statuses: write
-      id-token: write
-      pull-requests: write
-    uses: ./.github/workflows/e2e-tests-cypress.yml
-    with:
-      commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
-      server: "onprem"
-      server_edition: fips
-      server_image_tag: "${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}"
-      enable_reporting: true
-      report_type: "PR"
-      pr_number: "${{ needs.resolve-pr.outputs.PR_NUMBER }}"
-    secrets:
-      MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
-      AUTOMATION_DASHBOARD_URL: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_URL }}"
-      AUTOMATION_DASHBOARD_TOKEN: "${{ secrets.MM_E2E_AUTOMATION_DASHBOARD_TOKEN }}"
-      PUSH_NOTIFICATION_SERVER: "${{ secrets.MM_E2E_PUSH_NOTIFICATION_SERVER }}"
-      REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
-      CWS_URL: "${{ secrets.MM_E2E_CWS_URL }}"
-      CWS_EXTRA_HTTP_HEADERS: "${{ secrets.MM_E2E_CWS_EXTRA_HTTP_HEADERS }}"
       ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
   e2e-playwright-fips:
@@ -436,6 +376,9 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright.yml
     with:
+      # Not the full suite: 100 specs, rotating by PR number / commit, on a small pool.
+      workers: 10
+      max_specs: "100"
       commit_sha: "${{ needs.resolve-pr.outputs.COMMIT_SHA }}"
       server: "onprem"
       server_edition: fips

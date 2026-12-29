@@ -59,7 +59,7 @@ class StatusPublicationContract(unittest.TestCase):
         for name, job in lanes.items():
             with self.subTest(lane=name):
                 self.assertEqual(job.get('secrets', {}).get('ANTHROPIC_API_KEY'), '${{ secrets.ANTHROPIC_API_KEY }}')
-        for suite in ('cypress', 'playwright', 'playwright-rolling-upgrades'):
+        for suite in ('playwright', 'playwright-rolling-upgrades'):
             with self.subTest(template=suite):
                 lane = workflow(f'{suite}-template')['jobs']['lane-result']
                 self.assertEqual(lane['secrets']['ANTHROPIC_API_KEY'], '${{ secrets.ANTHROPIC_API_KEY }}')
@@ -75,7 +75,7 @@ class StatusPublicationContract(unittest.TestCase):
 
     def test_manual_and_automatic_dispatches_share_lane_keys(self):
         """Manual and automatic dispatches share lane keys."""
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             with self.subTest(suite=suite):
                 concurrency = workflow(suite)['concurrency']
                 key = concurrency['group']
@@ -94,7 +94,7 @@ class StatusPublicationContract(unittest.TestCase):
         # GitHub keeps one pending run per group and cancels it when another joins, so two lanes
         # of one run in the same group lose one lane before it starts.
         jobs = workflow('ci')['jobs']
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             key_inputs = sorted(set(re.findall(r'inputs\.(\w+)', workflow(suite)['concurrency']['group'])))
             callers = {name: job.get('with', {}) for name, job in jobs.items()
                        if job.get('uses') == f'./.github/workflows/e2e-tests-{suite}.yml'}
@@ -109,7 +109,7 @@ class StatusPublicationContract(unittest.TestCase):
     def test_all_writers_share_a_sha_mutex_and_keep_queued_publishers(self):
         """All writers share a SHA mutex and keep queued publishers."""
         self.assertEqual(lane_result_workflow()['jobs']['lane-result']['concurrency'], LOCK)
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             jobs = workflow(f'{suite}-template')['jobs']
             with self.subTest(suite=suite):
                 self.assertEqual(jobs['prepare-run']['concurrency'], LOCK)
@@ -139,7 +139,7 @@ class StatusPublicationContract(unittest.TestCase):
 
     def test_shared_unconditional_writers_are_disabled(self):
         """Shared unconditional writers are disabled."""
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             jobs = workflow(f'{suite}-template')['jobs']
             self.assertEqual(step(jobs['dispatch-begin'], 'ci/dispatch-begin')['with']['post-pending-commit-status'], 'false')
             self.assertEqual(step(jobs['report'], 'ci/run-summary')['with']['update-commit-status'], 'false')
@@ -152,7 +152,7 @@ class StatusPublicationContract(unittest.TestCase):
     def test_cancellation_preserves_diagnostics_without_status_publication(self):
         """Cancellation preserves diagnostics without status publication."""
         lane_steps = lane_result_workflow()['jobs']['lane-result']['steps']
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             jobs = workflow(f'{suite}-template')['jobs']
             report = jobs['report']
             self.assertEqual(report['if'], 'always()')
@@ -170,7 +170,7 @@ class StatusPublicationContract(unittest.TestCase):
         """A worker or dispatch its time limit cancels still gets a lane result; a cancelled run does not."""
         # A job past its timeout ends "cancelled" without cancelling the run. Skipping lane-result on that left the
         # lane and e2e-test/triage pending, with no marker for e2e-tests-rerun.yml (runs 42240760729, 44122660650).
-        for suite in ('cypress', 'playwright', 'playwright-rolling-upgrades'):
+        for suite in ('playwright', 'playwright-rolling-upgrades'):
             with self.subTest(suite=suite):
                 condition = workflow(f'{suite}-template')['jobs']['lane-result']['if']
                 self.assertEqual(condition, '${{ !cancelled() }}')
@@ -179,7 +179,7 @@ class StatusPublicationContract(unittest.TestCase):
 
     def test_lane_result_is_called_last_with_explicit_inputs_and_least_privilege(self):
         """The lane result is called last, with explicit inputs and least privilege."""
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             caller = workflow(f'{suite}-template')['jobs']['lane-result']
             with self.subTest(suite=suite):
                 self.assertEqual(caller['uses'], f'./.github/workflows/{LANE_RESULT}.yml')
@@ -234,7 +234,7 @@ class StatusPublicationContract(unittest.TestCase):
         refresh = step(lane, 'ci/refresh-lane-summary')
         self.assertNotIn('summary', refresh['if'])
         self.assertEqual(refresh['with']['triage-lanes'], '${{ steps.lanes.outputs.lanes }}')
-        for suite, root in (('cypress', 'e2e-tests/cypress'), ('playwright', 'e2e-tests/playwright/specs')):
+        for suite, root in (('playwright', 'e2e-tests/specs'),):
             with self.subTest(suite=suite):
                 self.assertEqual(workflow(f'{suite}-template')['jobs']['lane-result']['with']['test_root'], root)
 
@@ -308,7 +308,7 @@ class StatusPublicationContract(unittest.TestCase):
 
     def test_report_job_only_summarises(self):
         """The report job only summarises."""
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             report = workflow(f'{suite}-template')['jobs']['report']
             with self.subTest(suite=suite):
                 self.assertEqual(report['outputs'].keys(), {'commit_status_description', 'webhook_payload', 'report_url', 'summary_ok'})
@@ -345,7 +345,7 @@ class StatusPublicationContract(unittest.TestCase):
         self.assertEqual(set(caller['secrets']), {'ANTHROPIC_API_KEY', 'REPORT_WEBHOOK_URL'})
         self.assertEqual(caller['with']['execution_success'], "${{ needs.prepare-run.result == 'success' && needs.dispatch-begin.result == 'success' && needs.workers.result == 'success' }}")
         self.assertEqual(caller['with']['summary_ok'], "${{ needs.report.outputs.summary_ok == 'true' }}")
-        self.assertEqual(caller['with']['test_root'], 'e2e-tests/playwright/specs')
+        self.assertEqual(caller['with']['test_root'], 'e2e-tests/specs')
         self.assertNotIn('history_lane', caller['with'], "the lane's own history is master's upgrade lane")
 
     def test_lane_result_holds_the_lock_for_a_bounded_time(self):
@@ -355,7 +355,7 @@ class StatusPublicationContract(unittest.TestCase):
     def test_a_slow_worker_fails_before_its_job_is_cancelled(self):
         """A slow worker fails before its job is cancelled."""
         # A step timeout fails the worker with its log and debug artifacts; a job timeout cancels it with neither.
-        for name in ('cypress-template', 'playwright-template'):
+        for name in ('playwright-template',):
             with self.subTest(workflow=name):
                 workers = workflow(name)['jobs']['workers']
                 self.assertLess(step(workers, 'ci/dispatch-run')['timeout-minutes'], workers['timeout-minutes'] - 5)
@@ -484,8 +484,8 @@ class ServerImageCheck(unittest.TestCase):
     """The server image gate: its own workflow, run once per edition before that edition's lanes, never in E2E itself."""
     GATE = WORKFLOWS / 'server-image-check.yml'
     GATE_USES = './.github/workflows/server-image-check.yml'
-    LANE_USES = ('./.github/workflows/e2e-tests-cypress.yml', './.github/workflows/e2e-tests-playwright.yml')
-    E2E = ('cypress', 'playwright', 'playwright-rolling-upgrades', 'cypress-template', 'playwright-template',
+    LANE_USES = ('./.github/workflows/e2e-tests-playwright.yml',)
+    E2E = ('playwright', 'playwright-rolling-upgrades', 'playwright-template',
            'playwright-rolling-upgrades-template', 'lane-result')
     CALLERS = (('ci', 'mattermostdevelopment', '${{ needs.resolve-pr.outputs.SERVER_IMAGE_TAG }}', 'PR'),
                ('on-merge', 'mattermostdevelopment', '${{ inputs.server_image_tag }}',
@@ -532,7 +532,6 @@ class ServerImageCheck(unittest.TestCase):
         playwright = workflow('playwright')['jobs']
         self.assertEqual(playwright['playwright-full']['if'], "inputs.should_run != 'false'")
         self.assertEqual(playwright['playwright-rolling-upgrades']['if'], "inputs.run_rolling_upgrades == 'true'")
-        self.assertEqual(workflow('cypress')['jobs']['cypress-full']['if'], "inputs.should_run != 'false'")
         lanes = workflow('ci')['jobs']
         self.assertIn(f"{outputs}.should_run_subpath == 'true'", lanes['e2e-playwright-subpath']['if'])
         self.assertEqual(lanes['e2e-playwright']['with']['run_rolling_upgrades'], f'${{{{ {outputs}.should_run_rolling_upgrades }}}}')
@@ -561,7 +560,7 @@ class ServerImageCheck(unittest.TestCase):
                         expected['ref_branch'] = self.ALERTING_CALLERS[caller]
                     self.assertEqual({k: v for k, v in gate['with'].items() if k != 'should_run'}, expected)
                 lanes = {name: job for name, job in jobs.items() if job.get('uses') in self.LANE_USES}
-                self.assertEqual(len(lanes), 5)
+                self.assertEqual(len(lanes), 3)
                 for name, lane in lanes.items():
                     edition = lane['with'].get('server_edition', 'enterprise')
                     gate = gates[f'server-image-{edition}']
@@ -622,7 +621,7 @@ class ServerImageCheck(unittest.TestCase):
                 with self.subTest(edition=edition, repo=repo):
                     result, _, urls, _ = self.run_check('200', edition=edition, repo=repo, tag='abc1234')
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    for suite in ('cypress', 'playwright'):
+                    for suite in ('playwright',):
                         image = build_outputs(suite, edition, '', 'PR', repo=repo, tag='abc1234')['server_image']
                         name, tag = image.split(':')
                         self.assertEqual(urls, [f'https://registry-1.docker.io/v2/{name}/manifests/{tag}'])
@@ -813,21 +812,20 @@ class PrLaneContexts(unittest.TestCase):
         callers = []
         for name, job in workflow('ci')['jobs'].items():
             uses = str(job.get('uses', ''))
-            if uses not in ('./.github/workflows/e2e-tests-cypress.yml', './.github/workflows/e2e-tests-playwright.yml'):
+            if uses not in ('./.github/workflows/e2e-tests-playwright.yml',):
                 continue
             with_ = job.get('with', {})
             if with_.get('report_type') != 'PR':
                 continue
-            suite = 'cypress' if 'cypress' in uses else 'playwright'
+            suite = 'playwright'
             callers.append((name, suite, with_.get('server_edition', ''), with_.get('server_deploy', ''), with_['report_type']))
         return callers
 
     def test_pr_callers_cover_the_expected_lanes(self):
         """PR callers cover the expected lanes."""
-        # Guards the derivation itself: enterprise and fips for both suites, plus the playwright subpath run.
+        # Guards the derivation itself: enterprise and fips, plus the playwright subpath run.
         derived = sorted((suite, edition or 'enterprise', deploy) for _, suite, edition, deploy, _ in self.pr_callers())
-        self.assertEqual(derived, [('cypress', 'enterprise', ''), ('cypress', 'fips', ''),
-                                   ('playwright', 'enterprise', ''), ('playwright', 'enterprise', 'subpath'),
+        self.assertEqual(derived, [('playwright', 'enterprise', ''), ('playwright', 'enterprise', 'subpath'),
                                    ('playwright', 'fips', '')])
 
     def test_pr_lanes_are_exactly_the_listed_lanes(self):
@@ -843,7 +841,7 @@ class PrLaneContexts(unittest.TestCase):
 
     def test_each_lane_publishes_the_context_it_is_listed_under(self):
         """Each lane publishes the context it is listed under."""
-        for suite, job_name, skip_name in (('cypress', 'cypress-full', 'skip'), ('playwright', 'playwright-full', 'skip')):
+        for suite, job_name, skip_name in (('playwright', 'playwright-full', 'skip'),):
             wf = workflow(suite)
             with self.subTest(suite=suite):
                 self.assertEqual(wf['jobs'][job_name]['with']['context_name'], '${{ needs.generate-build-variables.outputs.context_name }}')
@@ -909,7 +907,7 @@ class LaneListSingleSource(unittest.TestCase):
     def test_test_code_checkout_stays_on_the_tested_commit(self):
         """The test-code checkout stays on the tested commit."""
         # The lane list is read from the trusted checkout; the test-code checkout keeps its ref.
-        for suite in ('cypress', 'playwright'):
+        for suite in ('playwright',):
             jobs = workflow(f'{suite}-template')['jobs']
             with self.subTest(suite=suite):
                 self.assertEqual(jobs['prepare-run']['steps'][0]['with']['ref'], '${{ inputs.commit_sha }}')
@@ -920,7 +918,7 @@ class LaneListValidation(unittest.TestCase):
     """Runs the composite's own script against a fixture list. The aggregate must stay an e2e-test/ context
     and no lane may equal it or break the naming rule that keeps the aggregate and lanes apart."""
     @staticmethod
-    def run_reader(lanes_json, context='e2e-test/cypress-full/enterprise'):
+    def run_reader(lanes_json, context='e2e-test/playwright-full/enterprise'):
         """Runs the lane reader's script against lanes_json for context.
 
         Returns the completed process and the text it wrote to GITHUB_OUTPUT.
@@ -941,14 +939,14 @@ class LaneListValidation(unittest.TestCase):
 
     def test_valid_list_publishes_the_aggregate_and_member_triage_outputs(self):
         """A valid list publishes the aggregate and the member triage outputs."""
-        result, out = self.run_reader(json.dumps({'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/cypress-full/enterprise', 'e2e-test/playwright-full/enterprise/subpath']}))
+        result, out = self.run_reader(json.dumps({'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/playwright-full/enterprise', 'e2e-test/playwright-full/enterprise/subpath']}))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('triage-context=e2e-test/triage', out)
-        self.assertIn('lanes=e2e-test/cypress-full/enterprise,e2e-test/playwright-full/enterprise/subpath', out)
+        self.assertIn('lanes=e2e-test/playwright-full/enterprise,e2e-test/playwright-full/enterprise/subpath', out)
 
     def test_non_member_context_gets_no_triage_outputs(self):
         """A non-member context gets no triage outputs."""
-        result, out = self.run_reader(json.dumps({'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/cypress-full/enterprise']}), context='e2e-test/cypress-full/master')
+        result, out = self.run_reader(json.dumps({'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/playwright-full/enterprise']}), context='e2e-test/playwright-full/master')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('triage-context=\n', out)
 
@@ -956,12 +954,12 @@ class LaneListValidation(unittest.TestCase):
         """Malformed lists fail."""
         bad = {
             'aggregate_context is one of its lanes': {'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/triage']},
-            'lane outside the e2e-test namespace': {'aggregate_context': 'e2e-test/triage', 'lanes': ['master/cypress']},
+            'lane outside the e2e-test namespace': {'aggregate_context': 'e2e-test/triage', 'lanes': ['master/playwright']},
             'lane with a comma (would split the output list)': {'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/a,e2e-test/b']},
             'lane with whitespace or upper case': {'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/Bad Lane']},
-            'aggregate outside the namespace': {'aggregate_context': 'triage', 'lanes': ['e2e-test/cypress-full/enterprise']},
+            'aggregate outside the namespace': {'aggregate_context': 'triage', 'lanes': ['e2e-test/playwright-full/enterprise']},
             'empty lanes': {'aggregate_context': 'e2e-test/triage', 'lanes': []},
-            'lanes not an array': {'aggregate_context': 'e2e-test/triage', 'lanes': 'e2e-test/cypress-full/enterprise'},
+            'lanes not an array': {'aggregate_context': 'e2e-test/triage', 'lanes': 'e2e-test/playwright-full/enterprise'},
         }
         for case, value in bad.items():
             with self.subTest(case=case):
