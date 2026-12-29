@@ -13,9 +13,12 @@ exports[`components/sidebar/sidebar_channel should match snapshot 1`] = `
       id="sidebarItem_"
       tabindex="0"
     >
-      <i
-        class="icon icon-globe"
-      />
+      <span
+        aria-hidden="true"
+        class="ChannelAvatar peer-color-3"
+      >
+        C
+      </span>
       <div
         class="SidebarChannelLinkLabel_wrapper"
       >
@@ -94,9 +97,12 @@ exports[`components/sidebar/sidebar_channel should match snapshot when active 1`
       id="sidebarItem_"
       tabindex="0"
     >
-      <i
-        class="icon icon-globe"
-      />
+      <span
+        aria-hidden="true"
+        class="ChannelAvatar peer-color-3"
+      >
+        C
+      </span>
       <div
         class="SidebarChannelLinkLabel_wrapper"
       >
@@ -149,9 +155,12 @@ exports[`components/sidebar/sidebar_channel should match snapshot when collapsed
       id="sidebarItem_"
       tabindex="0"
     >
-      <i
-        class="icon icon-globe"
-      />
+      <span
+        aria-hidden="true"
+        class="ChannelAvatar peer-color-3"
+      >
+        C
+      </span>
       <div
         class="SidebarChannelLinkLabel_wrapper"
       >
@@ -204,9 +213,12 @@ exports[`components/sidebar/sidebar_channel should match snapshot when unread 1`
       id="sidebarItem_"
       tabindex="0"
     >
-      <i
-        class="icon icon-globe"
-      />
+      <span
+        aria-hidden="true"
+        class="ChannelAvatar peer-color-3"
+      >
+        C
+      </span>
       <div
         class="SidebarChannelLinkLabel_wrapper"
       >
