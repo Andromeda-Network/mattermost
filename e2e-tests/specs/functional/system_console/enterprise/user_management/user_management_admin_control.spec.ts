@@ -6,7 +6,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {Page} from '@playwright/test';
 
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
-import {expect, test} from '@mattermost/playwright-lib';
+import {disableCollapsedThreads, expect, test} from '@mattermost/playwright-lib';
 
 const USERS_URL = '/admin_console/user_management/users';
 
@@ -41,17 +41,20 @@ async function verifyManageUserSettingModal(page: Page, user: UserProfile, write
     await expect(page.locator('.adminModeBadge')).toHaveText('Admin Mode');
 }
 
+const READ_PERMISSION = 'sysconsole_read_user_management_users';
 const WRITE_PERMISSION = 'sysconsole_write_user_management_users';
 
 /**
- * Gives the user a delegated system role. With write access the role has the "Can edit" Users permission,
- * otherwise the write permission is dropped so it is "Read only". Roles are reset before every test.
+ * Gives the user a delegated system role with the Users permission set like the role editor does:
+ * "Can edit" grants read and write, "Read only" grants read. Roles are reset before every test.
  */
 async function makeUserASystemRole(adminClient: Client4, user: UserProfile, roleName: string, writeAccess: boolean) {
     await adminClient.updateUserRoles(user.id, `system_user ${roleName}`);
     const role = await adminClient.getRoleByName(roleName);
-    const others = role.permissions.filter((permission) => permission !== WRITE_PERMISSION);
-    await adminClient.patchRole(role.id, {permissions: writeAccess ? [...others, WRITE_PERMISSION] : others});
+    const others = role.permissions.filter((permission) => ![READ_PERMISSION, WRITE_PERMISSION].includes(permission));
+    await adminClient.patchRole(role.id, {
+        permissions: [...others, READ_PERMISSION, ...(writeAccess ? [WRITE_PERMISSION] : [])],
+    });
 }
 
 test.describe('User Management', () => {
@@ -66,7 +69,10 @@ test.describe('User Management', () => {
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
             await setupLicensed(pw);
-            const {adminUser, user, team} = await pw.initSetup();
+            const {adminClient, adminUser, user, team} = await pw.initSetup();
+
+            // # Show replies in the channel, since Reply notifications is not a setting with collapsed reply threads
+            await disableCollapsedThreads(adminClient);
             const channelUrl = `/${team.name}/channels/town-square`;
 
             // # Open the user's configuration page as admin

@@ -38,15 +38,9 @@ async function setupWebhookEvents(pw: Pw) {
     const offTopic = await adminClient.getChannelByName(team.id, 'off-topic');
     await adminClient.addToChannel(user.id, offTopic.id).catch(() => undefined);
     const {client: viewerClient} = await pw.makeClient(user, {useCache: false});
+    // (the plugin confirms with an ephemeral message that the posts API does not return; the tests assert on the
+    // events themselves, which only arrive once the hooks are enabled)
     await viewerClient.executeCommand('/demo_plugin true', {channel_id: offTopic.id, team_id: team.id});
-
-    // * Verify hooks are enabled
-    await expect
-        .poll(async () => {
-            const posts = await viewerClient.getPosts(offTopic.id, 0, 5);
-            return posts.order.map((id) => posts.posts[id].message).join('\n');
-        })
-        .toMatch(/enabled/i);
 
     // # Create another user, add them to the team and the demo channel, and log them in
     const otherUser = await pw.createNewUserProfile(adminClient);
@@ -64,6 +58,7 @@ async function openDemoChannel(pw: Pw, user: Parameters<Pw['testBrowser']['login
     return channelsPage;
 }
 
+// A channel the viewer has not joined is shown by its name (not its display name) in the plugin's event posts.
 async function expectDemoEvent(
     channelsPage: Awaited<ReturnType<typeof openDemoChannel>>,
     text: string | RegExp,
@@ -108,7 +103,7 @@ test.describe('Demo plugin - Webhook events', () => {
 
         // * The join event is posted in the demo channel
         const channelsPage = await openDemoChannel(pw, user, team.name);
-        await expectDemoEvent(channelsPage, `UserHasJoinedChannel: @${otherUser.username}, ~${channel.display_name}`);
+        await expectDemoEvent(channelsPage, `UserHasJoinedChannel: @${otherUser.username}, ~${channel.name}`);
     });
 
     /**
@@ -126,7 +121,7 @@ test.describe('Demo plugin - Webhook events', () => {
 
         // * The leave event is posted in the demo channel
         const channelsPage = await openDemoChannel(pw, user, team.name);
-        await expectDemoEvent(channelsPage, `UserHasLeftChannel: @${otherUser.username}, ~${channel.display_name}`);
+        await expectDemoEvent(channelsPage, `UserHasLeftChannel: @${otherUser.username}, ~${channel.name}`);
     });
 
     /**
@@ -227,7 +222,7 @@ test.describe('Demo plugin - Webhook events', () => {
 
         // * The login event is posted in the demo channel
         const channelsPage = await openDemoChannel(pw, user, team.name);
-        await expectDemoEvent(channelsPage, `User @${otherUser.username} has logged in`);
+        await expectDemoEvent(channelsPage, `@${otherUser.username} has logged in`);
     });
 
     /**
@@ -241,6 +236,6 @@ test.describe('Demo plugin - Webhook events', () => {
 
         // * The user-created event is posted in the demo channel
         const channelsPage = await openDemoChannel(pw, user, team.name);
-        await expectDemoEvent(channelsPage, `User_ID @${newUser.id} has been created in`);
+        await expectDemoEvent(channelsPage, `@${newUser.username} has been created. ID: ${newUser.id}`);
     });
 });

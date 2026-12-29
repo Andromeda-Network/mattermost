@@ -47,8 +47,7 @@ test('S14673 Search "in:[username]" returns results in GMs', {tag: ['@search', '
     }
     await groupOption.click();
 
-    // # Press Enter to confirm the channel term, then search for the message
-    await searchInput.press('Enter');
+    // # Search for the message: selecting the suggestion already completed the channel term
     await searchInput.pressSequentially(message);
     await searchInput.press('Enter');
     await channelsPage.searchResultsPanel.toBeVisible();

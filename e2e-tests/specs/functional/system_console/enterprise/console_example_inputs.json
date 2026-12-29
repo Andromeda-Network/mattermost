@@ -63,7 +63,7 @@
         "disabledInputs": [
             {
                 "path": "admin_console/site_config/localization",
-                "selector": "LocalizationSettings.DefaultServerLocaledropdown"
+                "selector": "DefaultServerLocaledropdown"
             }
         ]
     },
@@ -224,7 +224,7 @@
         "disabledInputs": [
             {
                 "path": "/admin_console/environment/session_lengths",
-                "selector": "sessionLengthWebInHoursinput"
+                "selector": "sessionLengthWebInHoursnumber"
             }
         ]
     },

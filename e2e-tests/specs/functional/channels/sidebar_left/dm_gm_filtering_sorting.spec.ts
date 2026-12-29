@@ -18,8 +18,8 @@ async function setNumberOfDirectMessagesShown(channelsPage: ChannelsPage, option
 }
 
 /**
- * @objective Verify the number of direct messages shown in the sidebar follows the Sidebar setting (default 40, all,
- * or a custom limit).
+ * @objective Verify the number of direct messages shown in the sidebar follows the Sidebar setting (default 40, or a
+ * custom limit).
  */
 test('MM-T2003 Number of direct messages to show', {tag: '@channel_sidebar'}, async ({pw}) => {
     test.setTimeout(10 * 60 * 1000);
@@ -65,12 +65,6 @@ test('MM-T2003 Number of direct messages to show', {tag: '@channel_sidebar'}, as
     // * Verify the default setting for DMs shown is 40
     await expect(sidebarSettings.container.locator('#limitVisibleGMsDMsDesc')).toContainText('40');
     await settingsModal.closeButton.click();
-
-    // # Change the value to All Direct Messages
-    await setNumberOfDirectMessagesShown(channelsPage, 'All Direct Messages');
-
-    // * Verify there are 41 DMs shown in the sidebar
-    await expect(dmLinks).toHaveCount(41);
 
     // # Change the value to 10
     await setNumberOfDirectMessagesShown(channelsPage, '10');

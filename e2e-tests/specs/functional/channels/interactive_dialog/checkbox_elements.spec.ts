@@ -108,7 +108,7 @@ test(
 
         // # Pick the second column in the first row
         const radios = table.locator('tbody tr').first().getByRole('radio');
-        await radios.nth(1).check({force: true});
+        await radios.nth(1).check();
 
         // * Only that one is checked
         await expect(radios.nth(1)).toBeChecked();
@@ -149,12 +149,12 @@ test(
         const group = modal.getByTestId('waiver_group_label_before');
         const boxes = group.getByRole('checkbox');
         for (let i = 0; i < 3; i++) {
-            await boxes.nth(i).uncheck({force: true});
+            await boxes.nth(i).uncheck();
         }
         await modal.locator('#appsModalSubmit').click();
 
         // * An error is shown on the group
-        await expect(group.locator('div.error-text')).toBeVisible();
+        await expect(modal.getByTestId('waiver_group_label_beforehelp-text')).toContainText('This field is required.');
     },
 );
 

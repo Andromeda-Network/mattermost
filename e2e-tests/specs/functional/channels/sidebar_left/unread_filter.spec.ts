@@ -50,11 +50,11 @@ async function createChannel(
 async function expectAllCategoriesState(channelsPage: ChannelsPage, filtered: boolean) {
     const region = channelsPage.page.getByRole('application', {name: 'channel sidebar region'});
     if (filtered) {
-        await expect(region.getByText('UNREADS')).toBeVisible();
+        await expect(region.getByText('UNREADS', {exact: true})).toBeVisible();
         await expect(region.getByRole('button', {name: 'CHANNELS', exact: true})).toHaveCount(0);
         await expect(region.getByRole('button', {name: 'DIRECT MESSAGES', exact: true})).toHaveCount(0);
     } else {
-        await expect(region.getByText('UNREADS')).toHaveCount(0);
+        await expect(region.getByText('UNREADS', {exact: true})).toHaveCount(0);
         await expect(region.getByRole('button', {name: 'CHANNELS', exact: true})).toBeVisible();
         await expect(region.getByRole('button', {name: 'DIRECT MESSAGES', exact: true})).toBeVisible();
     }

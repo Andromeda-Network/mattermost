@@ -4,7 +4,7 @@
 import {expect, test} from '@mattermost/playwright-lib';
 
 /**
- * @objective Verify the Starter edition License page shows a View plans button that opens the pricing modal.
+ * @objective Verify the Starter edition License page shows a View plans button that opens the pricing page in a new tab.
  */
 test('MM-T5132 License page shows View plans button', {tag: ['@system_console', '@license_removal']}, async ({pw}) => {
     const {adminUser} = await pw.initSetup();
@@ -23,10 +23,11 @@ test('MM-T5132 License page shows View plans button', {tag: ['@system_console', 
         await expect(viewPlans).toContainText('View plans');
 
         // # Click View plans
-        await viewPlans.click();
+        const [pricingPage] = await Promise.all([page.context().waitForEvent('page'), viewPlans.click()]);
 
-        // * Verify the pricing modal is open
-        await expect(page.locator('#pricingModal')).toBeVisible();
+        // * Verify the pricing page opens in a new tab
+        expect(pricingPage.url()).toContain('pricing');
+        await pricingPage.close();
     } finally {
         // # Restore the license from MM_LICENSE so later specs that need a license are unaffected
         await pw.restoreLicense();

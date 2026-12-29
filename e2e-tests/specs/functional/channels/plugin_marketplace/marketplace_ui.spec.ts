@@ -8,7 +8,8 @@ import type {MarketplaceModal, PlaywrightExtended} from '@mattermost/playwright-
 
 import {githubPluginOld} from '../../plugins/helpers';
 
-const webexId = 'com.mattermost.webex';
+// A small plugin the live marketplace lists on its second page (it no longer lists the webex plugin)
+const pluginId = 'com.mattermost.wrangler';
 const errorMessage = 'Error connecting to the marketplace server';
 const itemsPerPage = 15;
 const pluginRowSelector = '[id^="marketplace-plugin-"]';
@@ -27,7 +28,7 @@ test.describe('Plugin Marketplace', () => {
                 MarketplaceURL: 'https://api.integrations.mattermost.com',
             },
         });
-        await removePluginIfInstalled(adminClient, webexId);
+        await removePluginIfInstalled(adminClient, pluginId);
         await removePluginIfInstalled(adminClient, githubPluginOld.id);
 
         const {channelsPage} = await pw.testBrowser.login(adminUser);
@@ -73,18 +74,18 @@ test.describe('Plugin Marketplace', () => {
         const {adminClient, marketplace, restore} = await openMarketplace(pw);
 
         try {
-            // * Verify the webex plugin is listed on the second page
+            // * Verify the plugin is listed on the second page
             await marketplace.container.getByRole('button', {name: 'Next'}).click();
-            const row = marketplace.pluginRow(webexId);
+            const row = marketplace.pluginRow(pluginId);
             await expect(row).toBeVisible();
 
-            // # Install the webex plugin
+            // # Install the plugin
             await row.getByRole('button', {name: 'Install', exact: true}).click();
 
             // * Verify it shows "Configure" after installation
             await expect(row.getByRole('link', {name: 'Configure'})).toBeVisible({timeout: 60_000});
         } finally {
-            await removePluginIfInstalled(adminClient, webexId);
+            await removePluginIfInstalled(adminClient, pluginId);
             await restore();
         }
     });
@@ -109,15 +110,17 @@ test.describe('Plugin Marketplace', () => {
             // # Update the GitHub plugin
             await updateLink.click();
 
-            // * Verify the confirmation modal is shown
-            const confirmDialog = channelsPage.page.getByRole('dialog', {name: 'Confirm Plugin Update'});
-            await expect(confirmDialog).toBeVisible();
+            // * Verify the confirmation modal is shown. Its dialog keeps the name "App Marketplace", so it is
+            // * found by its title
+            const confirmTitle = channelsPage.page.getByRole('heading', {name: 'Confirm Plugin Update'});
+            const confirmDialog = channelsPage.page.getByRole('dialog').filter({has: confirmTitle});
+            await expect(confirmTitle).toBeVisible();
 
             // # Confirm the update
-            await confirmDialog.getByRole('button', {name: 'Update'}).click();
+            await confirmDialog.getByRole('button', {name: 'Update', exact: true}).click();
 
             // * Verify the confirmation modal is closed and the update prompt is gone
-            await expect(confirmDialog).toHaveCount(0);
+            await expect(confirmTitle).toHaveCount(0);
             await expect(row.getByText('Update available')).toHaveCount(0, {timeout: 60_000});
 
             // * Verify the plugin shows "Configure" and is still visible
@@ -188,8 +191,8 @@ test.describe('Plugin Marketplace', () => {
         const {adminClient, channelsPage, marketplace, restore} = await openMarketplace(pw);
 
         try {
-            // # Install the webex plugin from the listing
-            const row = await showPluginRow(marketplace, webexId);
+            // # Install the plugin from the listing
+            const row = await showPluginRow(marketplace, pluginId);
             await row.getByRole('button', {name: 'Install', exact: true}).click();
             await expect(row.getByRole('link', {name: 'Configure'})).toBeVisible({timeout: 60_000});
 
@@ -200,10 +203,10 @@ test.describe('Plugin Marketplace', () => {
             await marketplace.toBeVisible();
 
             // * Verify the installed plugin is listed with a Configure link
-            const reopenedRow = await showPluginRow(marketplace, webexId);
+            const reopenedRow = await showPluginRow(marketplace, pluginId);
             await expect(reopenedRow.getByRole('link', {name: 'Configure'})).toBeVisible();
         } finally {
-            await removePluginIfInstalled(adminClient, webexId);
+            await removePluginIfInstalled(adminClient, pluginId);
             await restore();
         }
     });
@@ -248,8 +251,8 @@ test.describe('Plugin Marketplace', () => {
         const {adminClient, marketplace, restore} = await openMarketplace(pw);
 
         try {
-            // # Go to the page that lists the webex plugin and install it
-            const row = await showPluginRow(marketplace, webexId);
+            // # Go to the page that lists the plugin and install it
+            const row = await showPluginRow(marketplace, pluginId);
             const previous = marketplace.container.getByRole('button', {name: 'Previous'});
             await expect(previous).toBeEnabled();
             await row.getByRole('button', {name: 'Install', exact: true}).click();
@@ -258,7 +261,7 @@ test.describe('Plugin Marketplace', () => {
             await expect(row.getByRole('link', {name: 'Configure'})).toBeVisible({timeout: 60_000});
             await expect(previous).toBeEnabled();
         } finally {
-            await removePluginIfInstalled(adminClient, webexId);
+            await removePluginIfInstalled(adminClient, pluginId);
             await restore();
         }
     });
@@ -274,7 +277,7 @@ test.describe('Plugin Marketplace', () => {
             // * Verify the community integrations banner links to the web marketplace
             const link = marketplace.container.getByRole('link', {name: /Discover community integrations/});
             await expect(link).toBeVisible();
-            await expect(link).toHaveAttribute('href', 'https://mattermost.com/marketplace');
+            await expect(link).toHaveAttribute('href', /^https:\/\/mattermost\.com\/marketplace(\?|$)/);
         } finally {
             await restore();
         }

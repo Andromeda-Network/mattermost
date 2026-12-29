@@ -17,11 +17,18 @@ export const INBUCKET_WEB_PORT = 9001;
 export const INBUCKET_SMTP_PORT = 10025;
 export const INBUCKET_POP3_PORT = 10110;
 
+// Marks a baseline boot env var as removed in bootEnvOverrides (an empty value would still override config).
+export const UNSET_ENV = '__unset__';
+
 export const MATTERMOST_ALIAS = 'server';
 export const MATTERMOST_PORT = 8065;
 // Host port the container publishes MATTERMOST_PORT to; fixed and distinct from 8065 so a
 // testcontainers run doesn't collide with a locally-run dev server on the same machine.
 export const MATTERMOST_FIXED_HOST_PORT = 8055;
+// The server's default MetricsSettings.ListenAddress port and the fixed host port it is published to, so specs can
+// read the Prometheus endpoint from the host.
+export const MATTERMOST_METRICS_PORT = 8067;
+export const MATTERMOST_METRICS_FIXED_HOST_PORT = 8058;
 
 // Interactive-message/dialog callback sidecar. Always started, like
 // postgres/inbucket — not gated behind testcontainersServices.

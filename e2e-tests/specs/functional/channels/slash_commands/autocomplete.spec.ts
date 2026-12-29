@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {duration, expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {demoPlugin} from '../../plugins/helpers';
@@ -27,6 +27,17 @@ async function setupSlashCommandChannel(pw: PlaywrightExtended) {
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
     return {channelsPage, page};
+}
+
+/**
+ * Sends the typed slash command. An Enter pressed while the suggestion list is still settling can be swallowed, so it
+ * is repeated until the input has been emptied by the send.
+ */
+async function sendCommand(input: Locator) {
+    await expect(async () => {
+        await input.press('Enter');
+        await expect(input).toHaveValue('', {timeout: duration.two_sec});
+    }).toPass();
 }
 
 function suggestionOptions(page: Page) {
@@ -133,8 +144,8 @@ test(
         await input.fill('/autocomplete_test dynamic-arg ');
 
         // * Verify the dynamic suggestions are listed
-        await expect(list).toContainText('suggestion 1 (hint)');
-        await expect(list).toContainText('suggestion 2 (hint)');
+        await expect(list).toContainText('apple');
+        await expect(list).toContainText('banana');
 
         // # Highlight the second suggestion, accept it, and send the command
         await input.press('ArrowDown');
@@ -145,7 +156,7 @@ test(
         // * Verify the reply is ephemeral and shows the chosen argument
         const post = channelsPage.centerView.postViews.last();
         await expect(post).toContainText('(Only visible to you)');
-        await expect(post).toContainText('Executed command: /autocomplete_test dynamic-arg suggestion 2');
+        await expect(post).toContainText('Executed command: /autocomplete_test dynamic-arg banana');
     },
 );
 
@@ -160,7 +171,7 @@ test(
 
         // # Send a command without the optional argument
         await channelsPage.centerView.postCreate.input.fill('/autocomplete_test optional-arg ');
-        await channelsPage.centerView.postCreate.input.press('Enter');
+        await sendCommand(channelsPage.centerView.postCreate.input);
 
         // * Verify the command executed
         await expect(channelsPage.centerView.postViews.last()).toContainText(
@@ -180,7 +191,7 @@ test(
 
         // # Send a command with the optional argument
         await channelsPage.centerView.postCreate.input.fill('/autocomplete_test optional-arg --name1 testarg ');
-        await channelsPage.centerView.postCreate.input.press('Enter');
+        await sendCommand(channelsPage.centerView.postCreate.input);
 
         // * Verify the command executed with the argument
         await expect(channelsPage.centerView.postViews.last()).toContainText(
@@ -230,7 +241,7 @@ test(
         // # Type a plugin slash command with trailing space
         await channelsPage.centerView.postCreate.input.fill('/jira ');
 
-        // * Verify all sub commands are listed
-        await expect(suggestionOptions(page)).toHaveCount(11);
+        // * Verify all sub commands are listed: the 9 sub commands of the Jira plugin and the Execute Current Command row
+        await expect(suggestionOptions(page)).toHaveCount(10);
     },
 );

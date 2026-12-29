@@ -6,7 +6,14 @@ import type {APIRequestContext} from '@playwright/test';
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {appsModal, closeAppsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {
+    appsModal,
+    closeAppsModal,
+    loginAndOpenTeam,
+    postSlashCommand,
+    serveDialogLookups,
+    setupDialogCommand,
+} from './dialog_helpers';
 import {getDynamicSelectDialog} from './dialog_payloads_fields';
 import {waitForDialogSubmit} from './dialog_network';
 
@@ -18,6 +25,7 @@ async function openDynamicSelectDialog(pw: PlaywrightExtended, request: APIReque
         displayName: 'Dynamic Select Dialog Test',
     });
     const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
+    await serveDialogLookups(page);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
     const modal = appsModal(page);
     await expect(modal).toBeVisible();
@@ -95,7 +103,7 @@ test('MM-T2520B - Dynamic select search functionality', {tag: '@interactive_dial
     await expect(options.filter({hasNotText: 'Frontend'})).toHaveCount(0);
 
     // # Select an option
-    await options.filter({hasText: 'Frontend Engineer'}).click();
+    await options.getByText('Frontend Engineer', {exact: true}).click();
 
     // * Selection was made
     await expect(modal.locator('.react-select__single-value').first()).toContainText('Frontend Engineer');

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {duration, expect, test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify the new message bar (toast) does not appear when another user reacts to a post at the bottom of a scrolled-up channel.
@@ -54,10 +54,8 @@ test('MM-T566 New message bar - Displays in permalink view', {tag: '@notificatio
         await otherClient.createPost({channel_id: townSquare.id, message: `P${i}`});
     }
 
-    // # Control time so the permalink highlight can be faded out without waiting
-    const {channelsPage, page} = await pw.testBrowser.login(user);
-    await page.clock.install();
-    await channelsPage.goto(team.name, 'off-topic');
+    const {channelsPage} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Search for posts in town square and jump to the oldest one
@@ -71,11 +69,8 @@ test('MM-T566 New message bar - Displays in permalink view', {tag: '@notificatio
     const permalinkPost = channelsPage.centerView.postViews.filter({hasText: 'P0'}).first();
     await expect(permalinkPost).toHaveClass(/post--highlight/);
 
-    // # Fast-forward past the highlight fade (6 seconds)
-    await page.clock.fastForward(6000);
-
-    // * The highlight is gone
-    await expect(permalinkPost).not.toHaveClass(/post--highlight/);
+    // * The highlight fades out after 6 seconds
+    await expect(permalinkPost).not.toHaveClass(/post--highlight/, {timeout: duration.half_min});
 
     // # Another user posts a message in town square
     await otherClient.createPost({channel_id: townSquare.id, message: 'message from user B'});

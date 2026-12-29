@@ -76,7 +76,8 @@ export default class Users {
         this.resetPasswordModal = new ResetPasswordModal(this.page.locator('#resetPasswordModal'));
         this.updateEmailModal = new UpdateEmailModal(this.page.locator('#resetEmailModal'));
 
-        this.header = container.getByText('Mattermost Users', {exact: true});
+        // The title reads "<site name> Users", so match on its id rather than the text.
+        this.header = container.locator('#systemUsersTable-headerId');
         this.revokeAllSessionsButton = container.getByRole('button', {name: 'Revoke All Sessions'});
 
         this.searchInput = container.getByRole('textbox', {name: 'Search users'});

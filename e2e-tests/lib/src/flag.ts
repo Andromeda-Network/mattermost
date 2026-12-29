@@ -77,6 +77,8 @@ export async function requestTrialLicense() {
     }
 }
 
+const ENTRY_FLAG_ENV = 'MM_FEATUREFLAGS_ENABLEMATTERMOSTENTRY';
+
 /**
  * Removes the server license for a spec that checks unlicensed behavior. Pair it with restoreLicense() in a
  * finally block, and tag the spec with the literal '@license_removal' (the dispatcher reads tag strings, not constants) so CI runs it after the specs that need a license.
@@ -92,7 +94,9 @@ export async function removeLicense() {
 
     // MM_LICENSE overrides every other license source and is reloaded whenever caches are invalidated, so the
     // removeLicense API alone leaves the server licensed: boot without it, then drop any license kept in the database.
-    await restartMattermostContainer({MM_LICENSE: ''});
+    // An enterprise server without a license is also given a Mattermost Entry license (reported as licensed) unless
+    // that flag is off, so boot with it off to get a truly unlicensed server.
+    await restartMattermostContainer({MM_LICENSE: '', [ENTRY_FLAG_ENV]: 'false'});
 
     try {
         const {adminClient} = await getAdminClient();
@@ -117,7 +121,7 @@ export async function restoreLicense() {
         'restoreLicense requires PW_USE_TESTCONTAINERS=true and MM_LICENSE',
     ).toBeTruthy();
 
-    await restartMattermostContainer({}, ['MM_LICENSE']);
+    await restartMattermostContainer({}, ['MM_LICENSE', ENTRY_FLAG_ENV]);
 
     const {adminClient} = await getAdminClient();
     const license = await adminClient.getClientLicenseOld();

@@ -629,7 +629,9 @@ function getMultiSelectDialog(triggerId, webhookBaseUrl, includeDefaults = false
     };
 }
 
-function getDynamicSelectDialog(triggerId, webhookBaseUrl) {
+// The webapp only issues dynamic select lookups for https, localhost or /plugins/ URLs, so data_source_url uses the
+// host-reachable base URL (the container-internal one is rejected before any request is made)
+function getDynamicSelectDialog(triggerId, webhookBaseUrl, lookupBaseUrl = webhookBaseUrl) {
     return {
         trigger_id: triggerId,
         url: `${webhookBaseUrl}/dialog_submit`,
@@ -646,7 +648,7 @@ function getDynamicSelectDialog(triggerId, webhookBaseUrl) {
                     name: 'dynamic_role_selector',
                     type: 'select',
                     data_source: 'dynamic',
-                    data_source_url: `${webhookBaseUrl}/dynamic_select_source`,
+                    data_source_url: `${lookupBaseUrl}/dynamic_select_source`,
                     default: '',
                     placeholder: 'Search for a role...',
                     help_text: 'Start typing to search for available roles. Options are loaded dynamically.',
@@ -659,7 +661,7 @@ function getDynamicSelectDialog(triggerId, webhookBaseUrl) {
                     name: 'optional_dynamic_selector',
                     type: 'select',
                     data_source: 'dynamic',
-                    data_source_url: `${webhookBaseUrl}/dynamic_select_source`,
+                    data_source_url: `${lookupBaseUrl}/dynamic_select_source`,
                     default: 'backend_eng',
                     placeholder: 'Search for another role...',
                     help_text: 'This field is optional and has a default value.',

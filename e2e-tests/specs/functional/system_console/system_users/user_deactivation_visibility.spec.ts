@@ -119,6 +119,12 @@ test(
         const gm = await userClient.createGroupChannel([adminUser.id, otherUser.id, testUser.id]);
         await userClient.createPost({channel_id: gm.id, message: 'hello'});
 
+        // # Make both conversations visible in the sidebar
+        await userClient.savePreferences(testUser.id, [
+            {user_id: testUser.id, category: 'direct_channel_show', name: otherUser.id, value: 'true'},
+            {user_id: testUser.id, category: 'group_channel_show', name: gm.id, value: 'true'},
+        ]);
+
         const displayName = [adminUser, otherUser]
             .map((member) => member.username)
             .sort((a, b) => a.localeCompare(b, 'en', {numeric: true}))

@@ -34,9 +34,17 @@ test(
         // # Enter the long banner text
         await page.getByTestId('AnnouncementSettings.BannerText').getByRole('textbox').fill(bannerText);
 
-        // # Change the banner background and text colors
-        await page.getByTestId('AnnouncementSettings.BannerColor').getByRole('textbox').fill(bannerBgColor);
-        await page.getByTestId('AnnouncementSettings.BannerTextColor').getByRole('textbox').fill(bannerTextColor);
+        // # Change the banner background and text colors, typing them since the color input ignores a filled value
+        for (const [setting, color] of [
+            ['AnnouncementSettings.BannerColor', bannerBgColor],
+            ['AnnouncementSettings.BannerTextColor', bannerTextColor],
+        ]) {
+            const colorInput = page.getByTestId(setting).getByRole('textbox');
+            await colorInput.click();
+            await colorInput.clear();
+            await colorInput.pressSequentially(color);
+            await expect(colorInput).toHaveValue(color);
+        }
 
         // # Allow banner dismissal
         await page.getByTestId('AnnouncementSettings.AllowBannerDismissaltrue').check();
@@ -67,14 +75,16 @@ test(
         await banner.hover();
 
         // * Verify the tooltip shows the complete banner text
-        const tooltip = page.locator('#announcement-bar__tooltip');
+        const tooltip = page.locator('.announcementBarTooltip');
         await expect(tooltip).toBeVisible();
         await expect(tooltip.getByText(/Here's an announcement! It has a link: /)).toBeVisible();
         await expect(
             tooltip.getByText(
-                /\. It's a really long announcement, because we have a lot to say\. Be sure to read it all, click the link, then dismiss the banner, and then you can go on to the next test, which will have a shorter announcement\. Thank you for reading and have a nice day!/,
+                /\. It's a really long announcement, because we have a lot to say\. Be sure to read it all, click the link, then dismiss the banner, and then you can go on to the next test, which will have a shorter announcement\. Thank you for reading/,
             ),
         ).toBeVisible();
+        await expect(tooltip.getByRole('link', {name: 'to the end'})).toHaveAttribute('href', bannerEndLink);
+        await expect(tooltip).toContainText('and have a nice day!');
 
         // # Move the mouse out of the banner area
         await page.mouse.move(0, 400);

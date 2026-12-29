@@ -17,6 +17,19 @@ test(
         await pw.ensureDemoPlugin({activate: false});
         const maxPluginHeaderCount = 15;
 
+        // # Turn the App Bar off: while it is on, plugin buttons are shown there and not in the channel header
+        const {ExperimentalSettings} = await adminClient.getConfig();
+        await adminClient.patchConfig({ExperimentalSettings: {DisableAppBar: true}});
+
+        // # Switch off every other running plugin: their channel header buttons count towards the limit of 15
+        const runningPluginIds: string[] = [];
+        for (const {plugin_id: pluginId} of await adminClient.getPluginStatuses()) {
+            if (pluginId !== testPlugin.id && (await pw.isPluginActive(adminClient, pluginId))) {
+                runningPluginIds.push(pluginId);
+                await adminClient.disablePlugin(pluginId);
+            }
+        }
+
         try {
             // # Start with the demo plugin disabled so it can be the 16th channel header button
             await adminClient.disablePlugin(demoPluginId);
@@ -56,7 +69,11 @@ test(
             // * The plugin icons expand to show individually instead of being collapsed
             await expect(headerIcons).toHaveCount(icons);
         } finally {
+            await adminClient.patchConfig({ExperimentalSettings: {DisableAppBar: ExperimentalSettings.DisableAppBar}});
             await removePluginIfInstalled(adminClient, testPlugin.id);
+            for (const pluginId of runningPluginIds) {
+                await adminClient.enablePlugin(pluginId);
+            }
             await pw.ensureDemoPlugin();
         }
     },

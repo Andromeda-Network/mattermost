@@ -56,10 +56,13 @@ test('MM-21793 Invite and remove a bot within a group synced team', {tag: ldapGr
     // # Invite the bot
     await inviteModal.submitInvites();
 
-    // * Verify the invitation did not fail
-    const result = inviteModal.container.locator('.InviteResultRow .reason');
-    await expect(result).toBeVisible();
-    await expect(result).not.toContainText('Error');
+    // * Verify the invitation did not fail: the bot is listed among the successful invites
+    const invitedModal = await channelsPage.getMembersInvitedModal(team.display_name);
+    await invitedModal.toBeVisible();
+    await expect(invitedModal.sentSection).toContainText(`@${bot.username}`);
+    await expect(invitedModal.notSentSection).toHaveCount(0);
+    await invitedModal.close();
+    await expect(invitedModal.container).not.toBeVisible();
 
     // # Open the team's member list
     await channelsPage.goto(team.name, 'town-square');
@@ -68,9 +71,12 @@ test('MM-21793 Invite and remove a bot within a group synced team', {tag: ldapGr
     await channelsPage.teamMenu.clickManageMembers();
 
     // # Search for the bot and remove it from the team
+    // (the member list re-renders while the search settles and closes an open menu, so opening it is retried)
     await channelsPage.page.locator('#searchUsersInput').fill(bot.username);
-    await channelsPage.page.locator(`#teamMembersDropdown_${bot.username}`).click();
-    await channelsPage.page.locator('#removeFromTeam').click();
+    await expect(async () => {
+        await channelsPage.page.locator(`#teamMembersDropdown_${bot.username}`).click({timeout: 3000});
+        await channelsPage.page.locator('#removeFromTeam').click({timeout: 3000});
+    }).toPass();
 
     // * Verify the bot is no longer listed
     await expect(channelsPage.page.getByTestId('noUsersFound')).toBeVisible();

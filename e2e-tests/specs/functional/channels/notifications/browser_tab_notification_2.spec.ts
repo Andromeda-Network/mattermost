@@ -40,7 +40,7 @@ test(
 
         // * No unreads or mentions: the title has no prefix and the favicon is the default one
         await expect(page).toHaveTitle(`Town Square - ${team1.display_name} ${siteName}`);
-        await expectFavicon(pw, page, 'favicon-default-16x16.png');
+        await expectDefaultFavicon(page);
 
         // # Another user posts an at-mention of user 1 in a channel of team B
         const offTopic = await adminClient.getChannelByName(team2.id, 'off-topic');
@@ -53,7 +53,7 @@ test(
         await channelsPage.toHaveTeamMentionCount(team2.display_name, 1);
 
         // * The favicon turns to the mentions variant
-        await expectFavicon(pw, page, 'favicon-mentions-16x16.png');
+        await expectMentionsFavicon(page);
     },
 );
 
@@ -90,10 +90,23 @@ test(
 );
 
 /**
- * Asserts the page favicon (first `link[rel=icon]`) is byte-identical to the given asset.
+ * Asserts the page favicon (first `link[rel=icon]`) is the default one. The server serves it by name from the
+ * static images and optimizes it, so it is matched by name instead of by bytes.
  */
-async function expectFavicon(pw: PlaywrightExtended, page: Page, assetName: string) {
-    const expected = Buffer.from(await pw.getFileFromAsset(assetName).arrayBuffer());
+async function expectDefaultFavicon(page: Page) {
+    await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', /\/favicon-default-16x16\.png$/);
+}
+
+/**
+ * Asserts the page favicon (first `link[rel=icon]`) is the mentions one. The webapp bundles it under a hashed file
+ * name, and the server optimizes it, so it is compared with the copy the server serves by name.
+ */
+async function expectMentionsFavicon(page: Page) {
+    const reference = await page.request.get(
+        new URL('/static/images/favicon/favicon-mentions-16x16.png', page.url()).toString(),
+    );
+    expect(reference.ok()).toBe(true);
+    const expected = await reference.body();
 
     await expect
         .poll(async () => {

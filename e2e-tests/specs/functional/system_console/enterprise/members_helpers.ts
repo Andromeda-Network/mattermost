@@ -47,6 +47,27 @@ export class MembersBlock {
         await this.page.locator('.Menu__content').getByText(roleName, {exact: true}).click();
     }
 
+    /**
+     * Adds users through the block's add members modal: each is searched for by email and picked from the suggestions
+     * (Enter alone does nothing until the suggestions have loaded), then the modal is confirmed.
+     */
+    async addUsersThroughModal(
+        modalId: '#addUsersToTeamModal' | '#addUsersToChannelModal',
+        users: Array<{email: string; username: string}>,
+    ) {
+        const modal = this.page.locator(modalId);
+        await expect(modal).toBeVisible();
+        const input = modal.getByRole('combobox');
+        for (const user of users) {
+            await input.fill(user.email);
+
+            // (a suggestion shows the username only)
+            await modal.getByText(user.username, {exact: true}).click();
+        }
+        await modal.getByRole('button', {name: 'Add', exact: true}).click();
+        await expect(modal).toHaveCount(0);
+    }
+
     async save() {
         await this.saveButton.click();
         await expect(this.container).toHaveCount(0);

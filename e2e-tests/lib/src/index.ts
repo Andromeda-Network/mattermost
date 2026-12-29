@@ -34,6 +34,7 @@ export {
 export {setupFileServer} from './file_server';
 export {trackCreatedTeams} from './tracked_teams';
 export {getDayPickerDayCell, goToDisplayedMonth} from './ui/components/day_picker';
+export {default as Switch} from './ui/components/switch';
 export {decomposeKorean, koreanTestPhrase, typeHangulCharacterWithIme, typeHangulWithIme} from './ime';
 export {type SizeObservation, type SizeWatcher, watchElementSize} from './layout_shift';
 export {duration, escapeRegExp, getRandomId, getScrollTop, hexToRgb, wait, newTestPassword} from './util';
@@ -78,6 +79,8 @@ export {
     ensureLocalFile,
     listMattermostDataFiles,
     ensurePostgresSearch,
+    refreshPostStats,
+    resolveMetricsUrl,
     ensureFeatureFlag,
     disableCollapsedThreads,
     patchConfigWithRestore,

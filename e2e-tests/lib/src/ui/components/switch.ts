@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {Locator} from '@playwright/test';
+import {expect} from '@playwright/test';
 
 /**
  * A Compass `Switch`. Interactions go through its `<label>`, which is what receives the click.
@@ -43,5 +44,19 @@ export default class Switch {
 
     async click() {
         await this.label.click();
+    }
+
+    /**
+     * Sets the switch from the keyboard and repeats until it shows the wanted state. System Console
+     * pages load their data after mounting and reset the form, which can undo a click made too early.
+     */
+    async set(checked: boolean) {
+        await this.input.scrollIntoViewIfNeeded();
+        await expect(async () => {
+            if ((await this.input.isChecked()) !== checked) {
+                await this.input.press('Space');
+            }
+            await expect(this.input).toBeChecked({checked, timeout: 2000});
+        }).toPass();
     }
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {Switch, expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {MembersBlock} from './members_helpers';
@@ -55,8 +55,7 @@ test.describe('Team members test', () => {
             await members.toBeVisible();
 
             // # Click the sync group members switch
-            await page.getByTestId('syncGroupSwitch-button').scrollIntoViewIfNeeded();
-            await page.getByTestId('syncGroupSwitch-button').click({force: true});
+            await new Switch(page.locator('body'), 'syncGroupSwitch-button').set(true);
 
             // * The members block is no longer visible
             await expect(members.container).toHaveCount(0);
@@ -123,12 +122,7 @@ test.describe('Team members test', () => {
 
             // # Open the add members modal and add both users
             await page.locator('#addTeamMembers').click();
-            const addModalInput = page.locator('#addUsersToTeamModal input');
-            await addModalInput.fill(user1.email);
-            await addModalInput.press('Enter');
-            await addModalInput.fill(user2.email);
-            await addModalInput.press('Enter');
-            await page.locator('#addUsersToTeamModal #saveItems').click();
+            await members.addUsersThroughModal('#addUsersToTeamModal', [user1, user2]);
 
             // # Search for user1
             await members.searchFor(user1.email);

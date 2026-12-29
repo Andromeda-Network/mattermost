@@ -102,6 +102,9 @@ test('MM-T902 Reporting Site statistics line graphs show same date', {tag: '@sys
         create_at: yesterday.getTime(),
     } as Parameters<Client4['createPost']>[0]);
 
+    // # Refresh the post statistics, which the server otherwise only refreshes on a schedule
+    await pw.refreshPostStats();
+
     const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
     await systemConsolePage.goto();
     await systemConsolePage.toBeVisible();
@@ -122,7 +125,7 @@ test('MM-T902 Reporting Site statistics line graphs show same date', {tag: '@sys
 });
 
 /**
- * @objective Verify System Statistics card titles are not truncated in French, except Total Commands, Master DB Conns and Replica DB Conns.
+ * @objective Verify System Statistics card titles are not truncated in French, except Total Activated Users, Total Commands, Master DB Conns and Replica DB Conns.
  */
 test('MM-T905 Site Statistics card labels in different languages', {tag: '@system_console'}, async ({pw}) => {
     await pw.ensureLicense();
@@ -139,7 +142,17 @@ test('MM-T905 Site Statistics card labels in different languages', {tag: '@syste
         // # Visit System Statistics
         await page.goto('/admin_console/reporting/system_analytics');
 
-        const truncated = new Set(['totalCommandsTitle', 'masterDbConnsTitle', 'replicaDbConnsTitle']);
+        // * The French translations are applied before measuring, since the cards render in English first
+        await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+        await expect(page.getByTestId('totalTeamsTitle')).not.toHaveText('Total Teams');
+
+        // The Total Activated Users card is wider-titled since its redesign ("Total des utilisateurs activés")
+        const truncated = new Set([
+            'totalActiveUsersTitle',
+            'totalCommandsTitle',
+            'masterDbConnsTitle',
+            'replicaDbConnsTitle',
+        ]);
         const titleIds = ['totalActiveUsersTitle', ...STAT_TITLES.map(([id]) => id)];
 
         // * Verify only the expected titles are truncated

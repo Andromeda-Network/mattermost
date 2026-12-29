@@ -9,18 +9,16 @@ import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 const CONNECTED_WORKSPACES_URL = '/admin_console/site_config/secure_connections';
 
 async function setupConnectedWorkspaces(pw: PlaywrightExtended) {
+    // The shared channels service only starts at boot, so a config change at runtime would not turn it on
+    await pw.ensureServerEnv('MM_CONNECTEDWORKSPACESSETTINGS_ENABLESHAREDCHANNELS', 'true');
+
     const {adminUser, adminClient, team} = await pw.initSetup();
 
     const license = await adminClient.getClientLicenseOld();
     test.skip(!hasSharedChannelsLicense(license), 'Skipping test - server does not have Shared Channels license');
 
-    // initSetup() may reset the connected workspaces settings, so apply them afterwards
-    await adminClient.patchConfig({
-        ConnectedWorkspacesSettings: {EnableSharedChannels: true, EnableRemoteClusterService: true},
-    });
-
     const channel = await adminClient.createChannel(
-        pw.random.channel({teamId: team.id, name: 'shared-channel', displayName: 'Shared Channel'}),
+        pw.random.channel({teamId: team.id, name: 'shared-channel', displayName: 'Shared Channel', unique: true}),
     );
     const team2 = await adminClient.createTeam(await pw.random.team('testing-team-2', 'Testing Team 2'));
     const {page, context} = await pw.testBrowser.login(adminUser);
@@ -50,15 +48,17 @@ async function verifyInviteDialog(page: Page, name: string) {
     await expect(dialog.getByText('Share this code and password')).toBeVisible();
 
     for (const groupName of ['Encrypted invitation code', 'Password']) {
-        const group = dialog.getByRole('group', {name: groupName});
+        // The Copy button follows its textbox, and keeps being the same element when its text becomes "Copied"
+        const textbox = dialog.getByRole('textbox', {name: groupName});
+        const copyButton = textbox.locator('xpath=following::button[1]');
 
         // # Copy the value
-        const copyButton = group.getByRole('button', {name: 'Copy'});
+        await expect(copyButton).toHaveText('Copy');
         await copyButton.click();
 
         // * Verify the button text changes and the value was copied to the clipboard
         await expect(copyButton).toHaveText('Copied');
-        const value = await group.getByRole('textbox').inputValue();
+        const value = await textbox.inputValue();
         expect(value).toBeTruthy();
         expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(value);
     }
@@ -99,7 +99,7 @@ test('Connected Workspaces accept invitation with bad codes', {tag: '@system_con
     await page.goto(CONNECTED_WORKSPACES_URL);
 
     // # Open the create menu, then the accept dialog
-    await page.getByRole('button', {name: 'Add a connection'}).nth(1).click();
+    await page.getByRole('button', {name: 'Add a connection'}).first().click();
     await page.getByRole('menuitem', {name: 'Accept an invitation'}).click();
 
     const dialog = page.getByRole('dialog', {name: 'Accept a connection invite'});
@@ -203,7 +203,7 @@ test('Connected Workspaces create new connection lifecycle', {tag: '@system_cons
         await expect(dialog.getByText('Please select a team and channels to share')).toBeVisible();
 
         // # Search for and pick the channel
-        const search = dialog.getByRole('textbox', {name: 'Search and add channels'});
+        const search = dialog.getByRole('combobox', {name: 'Search and add channels'});
         await expect(search).toBeFocused();
         await search.pressSequentially(channel.display_name);
         await expect(page.getByRole('option', {name: new RegExp(channel.display_name)}).first()).toBeVisible();

@@ -235,6 +235,9 @@ test.describe('Team Settings Modal - Policy Editor', () => {
 
         // # Open editor and make a change so the SaveChangesPanel is shown
         await teamSettings.container.getByText(policy.name).click();
+
+        // * The editor has loaded the policy, so typing is not overwritten by the late fetch
+        await expect(teamSettings.container.locator('#input_policyName')).toHaveValue(policy.name);
         await teamSettings.container.locator('#input_policyName').fill('Changed Name');
 
         // # Click the back button — sets navigation intent but stays in editor because of unsaved changes
@@ -485,6 +488,9 @@ test.describe('Team Settings Modal - Policy Editor', () => {
 
         // # Edit policy name (name-only change — no confirmation modal)
         await teamSettings.container.getByText(policy.name).click();
+
+        // * The editor has loaded the policy, so typing is not overwritten by the late fetch
+        await expect(teamSettings.container.locator('#input_policyName')).toHaveValue(policy.name);
 
         await teamSettings.container.locator('#input_policyName').clear();
         await teamSettings.container.locator('#input_policyName').fill(`Updated ${Date.now()}`);

@@ -82,14 +82,19 @@ test(
             message: 'This is a not followed root message',
         });
         await channelsPage.sidebarLeft.assertItemUnread(channel.name);
-        await senderClient.createPost({
-            channel_id: channel.id,
-            root_id: unfollowedRoot.id,
-            message: 'This is a reply to the unfollowed thread',
-        });
+        const unfollowedReply = 'This is a reply to the unfollowed thread';
+        await senderClient.createPost({channel_id: channel.id, root_id: unfollowedRoot.id, message: unfollowedReply});
 
-        // * Verify no notification was shown for the unfollowed thread
-        expect(await getNotifications(page)).toHaveLength(0);
+        // # Post a marker root message afterwards: notifications arrive in order, so once the marker's
+        // notification is shown, a notification for the earlier reply would have been shown already
+        const marker = 'This is a marker root message';
+        await senderClient.createPost({channel_id: channel.id, message: marker});
+        await expect
+            .poll(async () => (await getNotifications(page)).some((n) => n.body === `@${sender.username}: ${marker}`))
+            .toBe(true);
+
+        // * Verify no notification was shown for the reply in the unfollowed thread
+        expect((await getNotifications(page)).some((n) => n.body?.includes(unfollowedReply))).toBe(false);
 
         // # Visit the channel and post a root message
         await channelsPage.goto(team.name, channel.name);

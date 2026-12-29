@@ -51,8 +51,9 @@ test('MM-T2668 Team admin role can be set and saved', {tag: ldapGroupTags}, asyn
         await expect(currentRole).toContainText('Member');
 
         // # Change the role to the admin role
+        // (the option carries no test id, so it is found in the menu of the same table cell)
         await currentRole.click();
-        await page.getByTestId(`${name}_role_to_be`).click();
+        await page.getByRole('cell').filter({has: currentRole}).getByRole('menuitem').getByRole('button').click();
 
         // * Verify the role changed
         await expect(currentRole).not.toContainText('Member');

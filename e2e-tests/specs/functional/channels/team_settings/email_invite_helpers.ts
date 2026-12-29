@@ -21,7 +21,7 @@ export async function allowOnlyUsersFromDomain(channelsPage: ChannelsPage, domai
 }
 
 /**
- * Invites an email address through the team menu's Invite people modal and waits for the result dialog.
+ * Invites an email address through the team menu's Invite people modal, checks the result dialog and closes it.
  */
 export async function inviteUserByEmail(channelsPage: ChannelsPage, team: Team, email: string) {
     const inviteModal = await openInvitePeopleModal(channelsPage, team);
@@ -29,6 +29,10 @@ export async function inviteUserByEmail(channelsPage: ChannelsPage, team: Team, 
 
     const membersInvitedModal = await channelsPage.getMembersInvitedModal(team.display_name);
     await membersInvitedModal.toBeVisible();
+
+    // # Dismiss the result dialog, which otherwise keeps the rest of the page inert
+    await membersInvitedModal.close();
+    await expect(membersInvitedModal.container).not.toBeVisible();
 }
 
 /**

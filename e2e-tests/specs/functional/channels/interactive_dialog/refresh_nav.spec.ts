@@ -51,8 +51,8 @@ test(
         const body = modal.locator('.modal-body');
         await expect(body.getByText('M-1').first()).toBeVisible();
         await expect(body.getByText('M-2').first()).toBeVisible();
-        await expect(body.getByText('Operation Falcon')).toBeVisible();
-        await expect(body.getByText('Operation Raven')).toBeVisible();
+        await expect(body.getByRole('cell', {name: 'Operation Falcon'})).toBeVisible();
+        await expect(body.getByRole('cell', {name: 'Operation Raven'})).toBeVisible();
 
         // * Mission radio buttons are present
         await expect(body.getByText('Mission', {exact: true})).toBeVisible();

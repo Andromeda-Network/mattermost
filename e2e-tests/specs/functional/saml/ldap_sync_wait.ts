@@ -1,11 +1,23 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Client4} from '@mattermost/client';
-
 import {duration, expect, wait} from '@mattermost/playwright-lib';
+import type {PlaywrightClient4} from '@mattermost/playwright-lib';
 
-export async function runLdapSyncAndWait(adminClient: Client4) {
+export async function runLdapSyncAndWait(adminClient: PlaywrightClient4) {
+    // The server skips the sync ("LdapSettings.EnableSync is set to false") and creates no job unless it is on.
+    // Put back the value found instead of calling restore(), which would reset the LDAP connection settings too.
+    const {LdapSettings} = await adminClient.getConfig();
+    const syncWasEnabled = LdapSettings.EnableSync;
+    await adminClient.patchConfig({LdapSettings: {EnableSync: true}});
+    try {
+        await syncLdapAndWait(adminClient);
+    } finally {
+        await adminClient.patchConfig({LdapSettings: {EnableSync: syncWasEnabled}});
+    }
+}
+
+async function syncLdapAndWait(adminClient: PlaywrightClient4) {
     const existingIds = new Set((await adminClient.getJobsByType('ldap_sync')).map((job) => job.id));
     await adminClient.syncLdap();
 

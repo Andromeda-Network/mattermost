@@ -3,7 +3,7 @@
 
 import {request} from '@playwright/test';
 
-import {expect, test, testConfig} from '@mattermost/playwright-lib';
+import {expect, resolveMetricsUrl, test} from '@mattermost/playwright-lib';
 import type {PlaywrightClient4} from '@mattermost/playwright-lib';
 
 /**
@@ -13,9 +13,7 @@ import type {PlaywrightClient4} from '@mattermost/playwright-lib';
 export async function checkMetrics(adminClient: PlaywrightClient4, expectedStatusCode: number) {
     const config = await adminClient.getConfig();
 
-    const url = new URL(testConfig.baseURL);
-    url.port = config.MetricsSettings.ListenAddress.replace(/^.*:/, '');
-    url.pathname = '/metrics';
+    const url = resolveMetricsUrl(config.MetricsSettings.ListenAddress);
 
     const context = await request.newContext();
     try {

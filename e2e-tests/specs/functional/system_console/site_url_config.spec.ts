@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, test, testConfig} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify the Site URL cannot be cleared from System Console > Environment > Web Server
@@ -12,34 +12,44 @@ test(
     async ({pw}) => {
         await pw.skipIfCloud();
 
-        const {adminUser} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
+        // # Boot without MM_SERVICESETTINGS_SITEURL, which would make the Site URL read-only in the System Console
+        await pw.ensureServerEnvUnset('MM_SERVICESETTINGS_SITEURL');
 
-        // # Navigate to System Console > Environment > Web Server and note the site URL value
-        await page.goto('/admin_console/environment/web_server');
-        const siteUrlInput = page.getByTestId('ServiceSettings.SiteURLinput');
-        await expect(siteUrlInput).toBeVisible();
-        const originalSiteURL = await siteUrlInput.inputValue();
+        const {adminUser, adminClient} = await pw.initSetup();
+        const originalConfigSiteURL = (await adminClient.getConfig()).ServiceSettings.SiteURL;
+        await adminClient.patchConfig({ServiceSettings: {SiteURL: testConfig.baseURL}});
 
-        // Servers that take the Site URL from MM_SERVICESETTINGS_SITEURL show the field read-only
-        test.skip(
-            await siteUrlInput.isDisabled(),
-            'The Site URL is set by an environment variable and cannot be edited',
-        );
+        try {
+            const {page} = await pw.testBrowser.login(adminUser);
 
-        // # Clear the Site URL and save
-        await siteUrlInput.clear();
-        const saveButton = page.getByTestId('saveSetting');
-        await saveButton.click();
-        await expect(saveButton).toHaveText('Save');
+            // # Navigate to System Console > Environment > Web Server and note the site URL value
+            await page.goto('/admin_console/environment/web_server');
+            const siteUrlInput = page.getByTestId('ServiceSettings.SiteURLinput');
+            await expect(siteUrlInput).toBeVisible();
+            const originalSiteURL = await siteUrlInput.inputValue();
 
-        // * Verify the error message is shown
-        await expect(page.getByTestId('errorMessage')).toContainText('Site URL cannot be cleared.');
+            // * Verify the field is editable
+            await expect(siteUrlInput).toBeEnabled();
 
-        // # Reload the page
-        await page.goto('/admin_console/environment/web_server');
+            // # Clear the Site URL and save
+            await siteUrlInput.clear();
+            const saveButton = page.getByTestId('saveSetting');
+            await saveButton.click();
+            await expect(saveButton).toHaveText('Save');
 
-        // * Verify the setting still has the original value
-        await expect(page.getByTestId('ServiceSettings.SiteURLinput')).toHaveValue(originalSiteURL);
+            // * Verify the error message is shown
+            await expect(page.getByTestId('errorMessage')).toContainText('Site URL cannot be cleared.');
+
+            // # Reload the page
+            await page.goto('/admin_console/environment/web_server');
+
+            // * Verify the setting still has the original value
+            await expect(page.getByTestId('ServiceSettings.SiteURLinput')).toHaveValue(originalSiteURL);
+        } finally {
+            // # Put the Site URL back to the value it had (the server refuses an empty one, so an unset value stays)
+            if (originalConfigSiteURL) {
+                await adminClient.patchConfig({ServiceSettings: {SiteURL: originalConfigSiteURL}});
+            }
+        }
     },
 );

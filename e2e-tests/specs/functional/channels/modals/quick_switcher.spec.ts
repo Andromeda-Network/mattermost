@@ -70,7 +70,7 @@ test('MM-T3447_1 Should add recent user on top of results', {tag: '@modals'}, as
     await switcher.input.fill('a');
 
     // * The recently visited DM is the selected result
-    await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(second.username);
+    await expect(switcher.selectedResult).toContainText(second.username);
 
     await closeSwitcher();
 });
@@ -90,7 +90,7 @@ test(
         await switcher.input.fill('a');
 
         // * The third user is the selected result
-        await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(third.username);
+        await expect(switcher.selectedResult).toContainText(third.username);
         await closeSwitcher();
         await channelsPage.postMessage('Testing quick switcher');
 
@@ -100,7 +100,7 @@ test(
         await switcher.input.fill('a');
 
         // * The second user is now the selected result
-        await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(second.username);
+        await expect(switcher.selectedResult).toContainText(second.username);
         await closeSwitcher();
     },
 );
@@ -120,7 +120,7 @@ test('MM-T3447_3 Should match interacted users even with a partial match', {tag:
     await switcher.input.fill('z2');
 
     // * The second user is the selected result
-    await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(second.username);
+    await expect(switcher.selectedResult).toContainText(second.username);
     await closeSwitcher();
 
     // # Search with the term "z3"
@@ -128,7 +128,7 @@ test('MM-T3447_3 Should match interacted users even with a partial match', {tag:
     await switcher.input.fill('z3');
 
     // * The third user is the selected result
-    await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(third.username);
+    await expect(switcher.selectedResult).toContainText(third.username);
     await closeSwitcher();
 });
 
@@ -165,7 +165,7 @@ test('MM-T3447_4 Should not match GM if it is removed from LHS', {tag: '@modals'
     await switcher.input.fill(userPrefix);
 
     // * The third user is the selected result and the GM is gone
-    await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(third.username);
+    await expect(switcher.selectedResult).toContainText(third.username);
     await expect(switcher.container).not.toContainText(gmBadge + userPrefix);
 });
 
@@ -185,5 +185,5 @@ test('MM-T3447_5 Should match GM even with space in search term', {tag: '@modals
     await switcher.input.fill(`${user.username} az3`);
 
     // * The GM is the selected result
-    await expect(switcher.container.getByTestId('suggestion-selected')).toContainText(gmBadge + userPrefix);
+    await expect(switcher.selectedResult).toContainText(gmBadge + userPrefix);
 });

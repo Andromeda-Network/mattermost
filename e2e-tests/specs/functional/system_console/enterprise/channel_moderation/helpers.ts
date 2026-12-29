@@ -177,7 +177,8 @@ export async function saveConfigForChannel(page: Page, channelName: string | nul
  * team override schemes redirect to the permissions page (waitUntilConfigSaved = false).
  */
 export async function saveConfigForScheme(page: Page, waitUntilConfigSaved = true, confirm = false) {
-    const saveButton = page.getByTestId('saveSetting');
+    // The team scheme page also renders the "Add" button of its team selector with the same test id
+    const saveButton = page.locator('#saveSetting');
     if (await saveButton.isEnabled()) {
         await saveButton.click();
     }

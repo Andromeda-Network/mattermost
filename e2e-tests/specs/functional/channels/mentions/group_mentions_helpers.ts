@@ -7,7 +7,7 @@ import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {expect} from '@mattermost/playwright-lib';
-import type {ChannelsPage, LdapUser, PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, LdapUser, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {runLdapSyncAndWait} from '../../saml/ldap_sync_wait';
 
@@ -22,12 +22,12 @@ export type LdapGroupFixture = {
 
 /**
  * Prepares a licensed server with LDAP for group mention specs: creates one LDAP group per prefix (each with
- * its own LDAP user), links the groups, syncs, makes sure group mentions are off, and puts the provisioned
- * users into the team's Town Square.
+ * its own LDAP user, provisioned by logging in once), links the groups, syncs, makes sure group mentions are off,
+ * and puts the provisioned users into the team's Town Square.
  */
 export async function setupLdapGroups(
     pw: PlaywrightExtended,
-    adminClient: Client4,
+    adminClient: PlaywrightClient4,
     team: Team,
     prefixes: string[],
 ): Promise<LdapGroupFixture[]> {
@@ -42,6 +42,9 @@ export async function setupLdapGroups(
     const ldapEntries: Array<{prefix: string; ldapUser: LdapUser; groupName: string}> = [];
     for (const prefix of prefixes) {
         const ldapUser = await pw.createLdapUser(pw.generateLdapUser(prefix));
+
+        // # Provision the Mattermost account by logging in once: the LDAP sync only updates existing accounts
+        await pw.makeClient({username: ldapUser.username, password: ldapUser.password}, {useCache: false});
         const groupName = await pw.createLdapGroup([ldapUser.username], prefix);
         ldapEntries.push({prefix, ldapUser, groupName});
     }

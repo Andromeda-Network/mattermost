@@ -66,10 +66,12 @@ test.describe('MM-T2574 Session Lengths', () => {
             {tag: ['@system_console', '@not_cloud']},
             async ({pw}) => {
                 const {adminClient, page, save} = await setup(pw);
-                // # Pick the opposite value first so the change can be saved, then set the target
+                // # Pick the opposite value first, saving only if that changed the setting, then set the target
                 await page.locator(`#extendSessionLengthWithActivity${!value}`).check();
-                await save.click();
-                await expect(save).toBeDisabled();
+                if (await save.isEnabled()) {
+                    await save.click();
+                    await expect(save).toBeDisabled();
+                }
                 await page.locator(`#extendSessionLengthWithActivity${value}`).check();
                 await save.click();
                 await expect(save).toBeDisabled();

@@ -427,14 +427,17 @@ test('MM-T244 Webapp: Post menu item `Mark as Unread` appearance', {tag: '@mark_
     const menu = channelsPage.postDotMenu;
     await expect(menu.markAsUnreadMenuItem).toBeVisible();
 
-    // # Shrink the window to the mobile view
+    // # Shrink the window to the mobile view (the open menu is dismissed by the resize), then open the post menu again
+    await channelsPage.page.keyboard.press('Escape');
     await channelsPage.page.setViewportSize({width: 320, height: 568});
+    await lastPost.hover();
+    await lastPost.postMenu.dotMenuButton.click();
 
     // * Verify the menu item is still visible in the mobile view
     await expect(menu.markAsUnreadMenuItem).toBeVisible();
 
     // * Verify there are no extra divider lines at the start, at the end or in a row in the menu
-    const entries = await menu
+    const entries = await menu.container
         .locator('[role="menuitem"], hr, [role="separator"]')
         .evaluateAll((elements: Element[]) =>
             elements.map((element: Element) => (element.getAttribute('role') === 'menuitem' ? 'item' : 'divider')),

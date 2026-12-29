@@ -215,7 +215,7 @@ test(
         await expect(channelsPage.sidebarRight.container).toBeVisible();
 
         // * Verify the status indicator is shown in the channel header
-        const status = page.locator('.channel-header__top .status');
+        const status = page.locator('.channel-header__top .user-status-badge');
         await expect(status).toBeVisible();
 
         // # Deactivate the other user

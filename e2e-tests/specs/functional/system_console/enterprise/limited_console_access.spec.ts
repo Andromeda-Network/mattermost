@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {test} from '@mattermost/playwright-lib';
+import {patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {verifyConsoleSectionsForRole} from './limited_console_access_helpers';
@@ -23,11 +23,18 @@ async function verifyRole(pw: PlaywrightExtended, role: SystemRole, skipOnCloud:
     // # Make the user a system role holder
     await adminClient.updateUserRoles(user.id, `system_user ${role}`);
 
-    // # Log in as the new user and open the System Console
-    const {page} = await pw.testBrowser.login(user);
+    // # Enable metrics, since its settings are only editable while metrics are on
+    const restoreConfig = await patchConfigWithRestore(adminClient, {MetricsSettings: {Enable: true}});
 
-    // * Verify the role permissions match the expected access for every console section
-    await verifyConsoleSectionsForRole(page, role, adminClient);
+    try {
+        // # Log in as the new user and open the System Console
+        const {page} = await pw.testBrowser.login(user);
+
+        // * Verify the role permissions match the expected access for every console section
+        await verifyConsoleSectionsForRole(page, role, adminClient);
+    } finally {
+        await restoreConfig();
+    }
 }
 
 /**

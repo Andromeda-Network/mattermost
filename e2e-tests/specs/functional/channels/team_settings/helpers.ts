@@ -7,7 +7,7 @@ import type {Client4} from '@mattermost/client';
 import type {UserProfile} from '@mattermost/types/users';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
-import type {ChannelsPage} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightClient4} from '@mattermost/playwright-lib';
 import {createLdapGroup, createLdapUser, linkLdapGroupToChannel, newTestPassword} from '@mattermost/playwright-lib';
 
 import {runLdapSyncAndWait} from '../../saml/ldap_sync_wait';
@@ -173,7 +173,7 @@ export async function createPrivateChannel(client: Client4, teamId: string) {
  * Requires `pw.ensureOpenldap()`.
  */
 export async function makeChannelGroupConstrained(
-    adminClient: Client4,
+    adminClient: PlaywrightClient4,
     channelId: string,
     member: UserProfile & {password: string},
 ) {

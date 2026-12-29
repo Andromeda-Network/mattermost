@@ -62,3 +62,16 @@ export async function closeAppsModal(page: Page) {
     await modal.getByRole('button', {name: 'Close'}).first().click();
     await expect(modal).not.toBeVisible();
 }
+
+/**
+ * Serves dynamic select lookups from the webhook sidecar through the browser. The server container cannot reach the
+ * host-side URL the webapp accepts for dynamic select lookups (https, localhost or /plugins/ only), so the lookup call is
+ * answered by posting the same payload to the sidecar from the test process.
+ */
+export async function serveDialogLookups(page: Page) {
+    await page.route('**/api/v4/actions/dialogs/lookup', async (route) => {
+        const payload = route.request().postDataJSON();
+        const response = await page.request.post(payload.url, {data: payload});
+        await route.fulfill({status: response.status(), contentType: 'application/json', body: await response.text()});
+    });
+}

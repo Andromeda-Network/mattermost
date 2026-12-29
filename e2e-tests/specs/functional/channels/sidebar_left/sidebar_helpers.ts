@@ -101,7 +101,8 @@ export async function clickSortCategoryMenuItem(
     menuButtonName = headerName,
 ) {
     const menu = await openCategoryMenu(channelsPage, headerName, menuButtonName);
-    await menuItem(menu, 'Sort').hover();
+    // The item's name includes the current sort, for example "Sort Manually"
+    await menu.getByRole('menuitem', {name: /^Sort\b/}).hover();
 
     const submenu = channelsPage.page.getByRole('menu', {name: 'Sort submenu'});
     await expect(submenu).toBeVisible();

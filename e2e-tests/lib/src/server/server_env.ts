@@ -3,7 +3,7 @@
 
 import {test} from '@playwright/test';
 
-import {SUBPATH_DEFAULT} from '../containers/constants';
+import {SUBPATH_DEFAULT, UNSET_ENV} from '../containers/constants';
 import {bootEnvMatches, restartMattermostContainer} from '../containers/stack';
 
 import {getAdminClient} from './init';
@@ -32,6 +32,25 @@ export async function ensureServerEnv(key: string, value: string): Promise<void>
         }
     } catch (error) {
         test.skip(true, `Skipping test - server env "${key}" restart failed: ${String(error)}`);
+    }
+}
+
+/**
+ * Restarts the server without a boot env var the stack always sets, if it isn't already, for specs that need the
+ * setting editable (an env var makes it read-only in the System Console). The next spec file gets the default env back.
+ */
+export async function ensureServerEnvUnset(key: string): Promise<void> {
+    if (!testConfig.useTestContainers) {
+        test.skip(true, 'Skipping test - server env restart requires PW_USE_TESTCONTAINERS=true');
+        return;
+    }
+
+    try {
+        if (testConfig.bootEnvOverrides[key] !== UNSET_ENV) {
+            await restartMattermostContainer({}, [key]);
+        }
+    } catch (error) {
+        test.skip(true, `Skipping test - removing server env "${key}" failed: ${String(error)}`);
     }
 }
 

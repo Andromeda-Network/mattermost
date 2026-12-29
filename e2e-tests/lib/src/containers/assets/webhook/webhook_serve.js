@@ -419,7 +419,8 @@ function onDynamicSelectDialogRequest(req, res) {
     return handleDialogOpen(
         req,
         res,
-        webhookUtils.getDynamicSelectDialog,
+        // The webapp only looks up options at localhost, https or /plugins/ URLs, so the lookup URL is host-reachable
+        (triggerId, baseUrl) => webhookUtils.getDynamicSelectDialog(triggerId, baseUrl, oauthWebhookBaseUrl),
         'Dynamic select dialog triggered via slash command!',
     );
 }

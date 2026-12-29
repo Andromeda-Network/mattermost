@@ -3,8 +3,8 @@
 
 import type {Page} from '@playwright/test';
 
-import {expect, test} from '@mattermost/playwright-lib';
-import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
+import {duration, expect, test} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {runLdapSyncAndWait} from '../../saml/ldap_sync_wait';
 import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
@@ -37,12 +37,24 @@ async function saveConfig(page: Page) {
     await expect(saveButton).toHaveText('Save');
 }
 
+/** Waits until the server reports the group's mention setting, so the page is not left before the save is stored. */
+async function expectGroupReference(adminClient: PlaywrightClient4, groupId: string, allowReference: boolean) {
+    await expect
+        .poll(async () => (await adminClient.getGroup(groupId)).allow_reference, {timeout: duration.half_min})
+        .toBe(allowReference);
+}
+
 async function openGroupPage(page: Page, groupId: string, memberEmail: string) {
     await page.goto(`/admin_console/user_management/groups/${groupId}`);
 
     // # Scroll the users list into view and wait for the member to load
     await page.locator('#group_users').scrollIntoViewIfNeeded();
     await expect(page.getByText(memberEmail)).toBeVisible();
+
+    // * The page has finished loading the group, which resets the mention switch and name to their saved values
+    await page.locator('#group_teams_and_channels').scrollIntoViewIfNeeded();
+    await expect(page.locator('#group_teams_and_channels .group-teams-and-channels')).toBeVisible();
+    await expect(page.locator('.group-teams-and-channels-loading')).toHaveCount(0);
     await page.locator('#group_profile').scrollIntoViewIfNeeded();
 }
 
@@ -149,26 +161,36 @@ test(
     'MM-23937 - Can enable and disable group mentions with a custom name for a group',
     {tag: ldapGroupTags},
     async ({pw}) => {
-        const {adminUser, boardUser, ldapUser, team, group} = await setup(pw);
+        const {adminClient, adminUser, boardUser, ldapUser, team, group} = await setup(pw);
         const groupName = `board_test_case_${Date.now()}`;
         const admin = await pw.testBrowser.login(adminUser);
         const member = await pw.testBrowser.login(boardUser);
 
         // # As admin, open the group page and enable group mentions
         await openGroupPage(admin.page, group.id, ldapUser.email);
-        await admin.page.getByTestId('allowReferenceSwitch-button').click({force: true});
+        const mentionSwitch = admin.page.getByTestId('allowReferenceSwitch-button');
+        // The switch input is hidden behind its track, so it is toggled from the keyboard instead of by a click
+        await expect(mentionSwitch).not.toBeChecked();
+        await mentionSwitch.press('Space');
+        await expect(mentionSwitch).toBeChecked();
 
         // # Give the group a custom name different from its display name, and save
         await admin.page.locator('#groupMention').getByRole('textbox').fill(groupName);
         await saveConfig(admin.page);
+        await expectGroupReference(adminClient, group.id, true);
 
         // * Verify the mention works, since the group is enabled and a sysadmin may always mention it
         await assertGroupMentionEnabled(admin.channelsPage, member.channelsPage, team.name, groupName);
 
         // # As admin, open the group page and disable group mentions
         await openGroupPage(admin.page, group.id, ldapUser.email);
-        await admin.page.getByTestId('allowReferenceSwitch-button').click({force: true});
+
+        // * The saved setting is shown before the switch is turned off
+        await expect(mentionSwitch).toBeChecked();
+        await mentionSwitch.press('Space');
+        await expect(mentionSwitch).not.toBeChecked();
         await saveConfig(admin.page);
+        await expectGroupReference(adminClient, group.id, false);
 
         // * Verify the mention does nothing since the group is disabled, even though the sysadmin may mention groups
         await assertGroupMentionDisabled(admin.channelsPage, member.channelsPage, team.name, groupName);

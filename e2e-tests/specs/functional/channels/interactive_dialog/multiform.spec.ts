@@ -65,8 +65,8 @@ test(
         await expect(modal.locator('#appsModalLabel')).toContainText('Step 2 - Work Info');
         await expect(modal.locator('#appsModalSubmit')).toContainText('Next Step');
         const body = modal.locator('.modal-body');
-        await expect(body.getByText('Department')).toBeVisible();
-        await expect(body.getByText('Experience Level')).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Department'})).toBeVisible();
+        await expect(body.locator('label', {hasText: 'Experience Level'})).toBeVisible();
         await expect(body.getByText('First Name')).toHaveCount(0);
 
         // # Fill out Step 2
@@ -156,8 +156,8 @@ test('MM-T2550E - Multiform maintains step-specific content', {tag: '@interactiv
 
     // * Step 2 has different content and Step 1 content is gone
     await expect(modal.locator('#appsModalLabel')).toContainText('Step 2 - Work Info');
-    await expect(body.getByText('Department')).toBeVisible();
-    await expect(body.getByText('Experience Level')).toBeVisible();
+    await expect(body.locator('label', {hasText: 'Department'})).toBeVisible();
+    await expect(body.locator('label', {hasText: 'Experience Level'})).toBeVisible();
     await expect(body.getByText('First Name')).toHaveCount(0);
     await expect(body.locator('label', {hasText: /^Email/})).toHaveCount(0);
 

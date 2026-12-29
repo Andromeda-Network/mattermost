@@ -25,8 +25,9 @@ export function monthsAgo(months: number): number {
 }
 
 /**
- * Creates a post with a backdated create_at, authenticated with a user access token
- * (the posts API only honours create_at for token-authenticated requests here).
+ * Creates a post with a backdated create_at, authenticated with an access token.
+ * The server only honours create_at for sessions with the manage system permission,
+ * so the token must belong to a system admin.
  */
 export async function postWithCreateDate(channelId: string, message: string, token: string, createAt: number) {
     await makeTokenClient(token).createPost({channel_id: channelId, create_at: createAt, message} as Post);
@@ -285,7 +286,7 @@ export async function setupDataRetention(pw: PlaywrightExtended) {
     const restoreConfig = await patchConfigWithRestore(adminClient, {ServiceSettings: {EnableUserAccessTokens: true}});
 
     const channel = await createChannelWithMember(pw, adminClient, team.id, user.id);
-    const {token} = await adminClient.createUserAccessToken(user.id, 'data retention e2e');
+    const {token} = await adminClient.createUserAccessToken(adminUser.id, 'data retention e2e');
     if (!token) {
         throw new Error('Expected a token secret from createUserAccessToken');
     }

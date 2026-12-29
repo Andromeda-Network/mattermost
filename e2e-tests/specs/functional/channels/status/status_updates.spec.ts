@@ -78,14 +78,14 @@ test(
         await channelsPage.postMessage('/away ');
 
         // * The server responds and the status is updated to away
-        await expect(page.getByText('You are now away')).toBeVisible();
+        await expect(page.getByText('You are now away', {exact: true})).toBeVisible();
         await verifyStatus(page, 'away');
 
         // # Change status to offline
         await channelsPage.postMessage('/offline ');
 
         // * The server responds and the status is updated to offline
-        await expect(page.getByText('You are now offline')).toBeVisible();
+        await expect(page.getByText('You are now offline', {exact: true})).toBeVisible();
         await verifyStatus(page, 'offline');
 
         // # Change status to do not disturb
@@ -95,6 +95,7 @@ test(
         await expect(
             page.getByText(
                 'Do Not Disturb is enabled. You will not receive desktop or mobile push notifications until Do Not Disturb is turned off.',
+                {exact: true},
             ),
         ).toBeVisible();
         await verifyStatus(page, 'dnd');
@@ -103,7 +104,7 @@ test(
         await channelsPage.postMessage('/online ');
 
         // * The server responds and the status is updated to online
-        await expect(page.getByText('You are now online')).toBeVisible();
+        await expect(page.getByText('You are now online', {exact: true})).toBeVisible();
         await verifyStatus(page, 'online');
     },
 );

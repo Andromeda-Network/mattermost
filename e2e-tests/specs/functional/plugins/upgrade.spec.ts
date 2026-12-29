@@ -76,14 +76,27 @@ test.describe('Plugin remains enabled when upgraded', () => {
                 const review = page.getByTestId('plugin-upload-overwrite-review');
                 await expect(review).toBeVisible();
                 await expect(review.getByText('This upload upgrades the existing plugin.')).toBeVisible();
-                await expect(review.getByText(`v${demoPluginOld.version} \u2192 v${demoPlugin.version}`)).toBeVisible();
+
+                // * The review shows the upgrade from the old version to the version in the new bundle's manifest, which
+                // can differ from the release tag the bundle is downloaded from
+                const upgrade = review.getByText(
+                    new RegExp(`^v${demoPluginOld.version.replace(/\./g, '\\.')} \u2192 v\\d+\\.\\d+\\.\\d+`),
+                );
+                await expect(upgrade).toBeVisible();
+                const newVersion = ((await upgrade.textContent()) ?? '').split('\u2192')[1].trim();
+                expect(newVersion).not.toBe(`v${demoPluginOld.version}`);
                 await page.locator('#confirmModalButton').click();
+
+                // * The overwrite is confirmed (the message goes away on its own, so it is checked first). Its wording
+                // depends on how the page compares the old and new versions, so only the outcome is matched.
+                await expect(
+                    page.getByText(/Successfully (upgraded|updated|replaced|downgraded) plugin/),
+                ).toBeVisible();
 
                 // * The latest demo plugin is uploaded and remains active after the overwrite
                 await expectPluginStatus(adminClient, demoPlugin.id, {isActive: true});
-                await expect(page.getByText(/Successfully (upgraded|updated) plugin/)).toBeVisible();
                 await expect(row.getByText('This plugin is running.')).toBeVisible({timeout: 120_000});
-                await expect(row.getByTestId('plugin-metadata-version')).toHaveText(`v${demoPlugin.version}`);
+                await expect(row.getByTestId('plugin-metadata-version')).toHaveText(newVersion);
             } finally {
                 await adminClient.patchConfig(restore);
             }

@@ -80,8 +80,14 @@ export async function addGroupToSyncable(page: Page, toggleSelector: string, gro
 
     // Other specs link groups too, so narrow the list down to the group instead of taking its first row
     await page.locator('#selectItems input').fill(groupName);
-    await list.getByText(groupName, {exact: true}).click();
+
+    // (a row reads "<name> - <n> members", so the single remaining row is picked through its add button)
+    await expect(list.getByRole('button', {name: /^Add groups to/})).toHaveCount(1);
+    await list.getByRole('button', {name: /^Add groups to/}).click();
     await page.getByRole('button', {name: 'Add', exact: true}).click();
+
+    // * The dialog closes once the group is added
+    await expect(list).not.toBeVisible();
 }
 
 /** Picks the team or channel with the given name in the dialog behind a group page's "Add Team or Channel" menu. */
@@ -93,4 +99,20 @@ export async function addSyncableToGroup(page: Page, kind: 'team' | 'channel', n
     await page.locator('#selectItems input').fill(name);
     await list.getByText(name, {exact: true}).click();
     await page.getByRole('button', {name: 'Add', exact: true}).click();
+}
+
+/**
+ * Presses the Public or Private button of the Channel Configuration page until the page keeps the change.
+ * The page loads the channel and its groups after it renders and resets the form when that finishes, which undoes a
+ * press made too early, so the press is repeated until the button stays pressed and Save is enabled.
+ */
+export async function pressChannelPrivacyToggle(page: Page, privacy: 'public' | 'private') {
+    const toggle = page.getByTestId(`allow-all-toggle-${privacy}`);
+    await expect(async () => {
+        if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+            await toggle.click({force: true});
+        }
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true', {timeout: 2000});
+        await expect(page.locator('#saveSetting')).toBeEnabled({timeout: 2000});
+    }).toPass();
 }

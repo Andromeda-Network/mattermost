@@ -100,11 +100,10 @@ test('MM-T4379 Display: Click to open threads', {tag: '@collapsed_reply_threads'
 });
 
 /**
- * @objective Verify deleting the root post of a followed thread shows it as deleted in the threads list until a reload.
+ * @objective Verify deleting the root post of a followed thread removes the thread from the threads list.
  */
 test('MM-T4445 CRT - Delete root post', {tag: '@collapsed_reply_threads'}, async ({pw}) => {
-    // When a root post is deleted the thread is still rendered as "(message deleted)" until the page is reloaded.
-    // Ideally the root post would be removed without removing the replies.
+    // Cypress expected the thread to linger as "(message deleted)" until a reload; the webapp now drops it right away.
     const {userClient, rootPost, user2, channel, channelsPage, page} = await setup(pw);
 
     // * Verify the thread footer does not exist
@@ -123,23 +122,23 @@ test('MM-T4445 CRT - Delete root post', {tag: '@collapsed_reply_threads'}, async
     // # Delete the thread root post
     await userClient.deletePost(rootPost.id);
 
-    // * Verify there is a single thread item showing '(message deleted)'
-    await expect(threadItems(page)).toHaveCount(1);
-    await expect(threadItems(page)).toContainText('(message deleted)');
+    // * Verify the thread is removed from the list
+    await expect(page.getByTestId('no-results-title')).toBeVisible();
+    await expect(threadItems(page)).toHaveCount(0);
 
     // # Refresh the page
     await page.reload();
 
-    // * Verify there is no thread item anymore
+    // * Verify there is still no thread item
     await expect(page.getByTestId('no-results-title')).toBeVisible();
     await expect(threadItems(page)).toHaveCount(0);
 });
 
 /**
- * @objective Verify deleting a single reply of a followed thread keeps the thread in the list until a reload.
+ * @objective Verify deleting the only reply of a followed thread removes the thread from the threads list.
  */
 test('MM-T4446 CRT - Delete single reply post on a thread', {tag: '@collapsed_reply_threads'}, async ({pw}) => {
-    // Deleting a reply does not unfollow the thread, so the thread stays in the global threads view until a reload.
+    // Cypress expected the thread to stay in the list until a reload; the webapp now drops a thread left with no replies.
     const {userClient, user1, rootPost, channel, channelsPage, page} = await setup(pw);
 
     // * Verify the thread footer does not exist
@@ -160,21 +159,19 @@ test('MM-T4446 CRT - Delete single reply post on a thread', {tag: '@collapsed_re
     // # Delete the thread reply post
     await userClient.deletePost(replyPost1.id);
 
-    // * Verify there is still a single thread item
-    await expect(threadItems(page)).toHaveCount(1);
+    // * Verify the thread is removed from the list
+    await expect(page.getByTestId('no-results-title')).toBeVisible();
+    await expect(threadItems(page)).toHaveCount(0);
 
-    // * Verify the reply in the RHS shows '(message deleted)'
-    await expect(page.locator(`#rhsPost_${replyPost1.id}`)).toContainText('(message deleted)');
+    // * Verify the reply post is no longer shown
+    await expect(page.locator(`#rhsPost_${replyPost1.id}`)).toHaveCount(0);
 
     // # Reload to re-render the UI
     await page.reload();
 
-    // * Verify there is no thread item anymore
+    // * Verify there is still no thread item
     await expect(page.getByTestId('no-results-title')).toBeVisible();
     await expect(threadItems(page)).toHaveCount(0);
-
-    // * Verify the reply post does not exist anymore
-    await expect(page.locator(`#rhsPost_${replyPost1.id}`)).toHaveCount(0);
 });
 
 /**

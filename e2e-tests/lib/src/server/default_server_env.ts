@@ -28,6 +28,13 @@ async function envDrift(): Promise<{set: Record<string, string>; unset: string[]
         }
     }
 
+    // A var of the fresh boot that the server is running without, such as one a spec unset
+    for (const [key, value] of Object.entries(expected)) {
+        if (key.startsWith('MM_') && !(key in live)) {
+            set[key] = value;
+        }
+    }
+
     return {set, unset};
 }
 

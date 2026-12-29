@@ -121,18 +121,19 @@ test('MM-T2491 - UI check', {tag: '@interactive_dialog'}, async ({pw, request}) 
             continue;
         }
         const group = groups.nth(index);
-        await group.scrollIntoViewIfNeeded();
         await expect(group.locator('label').first()).toContainText(element.display_name);
 
         if (['someuserselector', 'somechannelselector', 'someoptionselector'].includes(element.name)) {
             // * The select is rendered and its menu opens on click
             const select = group.locator("[id^='MultiInput_']");
             await expect(select).toBeVisible();
-            await select.click();
-            await expect(page.locator('.react-select__menu')).toBeVisible();
+            await expect(async () => {
+                await select.click({timeout: 5000});
+                await expect(page.locator('.react-select__menu')).toBeVisible({timeout: 2000});
+            }).toPass({timeout: 20000});
 
-            // # Close the menu
-            await page.keyboard.press('Escape');
+            // # Close the menu by clicking the title (Escape could also dismiss the whole dialog)
+            await modal.locator('#appsModalLabel').click();
             await expect(page.locator('.react-select__menu')).toHaveCount(0);
         } else if (element.name === 'someradiooptions') {
             // * Compass radios hide the native input, so check the visible labels and the input state
@@ -268,7 +269,7 @@ test('MM-T2495_2 - Email validation for valid input', {tag: '@interactive_dialog
 });
 
 /**
- * @objective Verify a non-numeric value in the number field is reported as required
+ * @objective Verify a non-numeric value in the number field is rejected by the number input validation and the dialog is not submitted
  */
 test('MM-T2496_1 - Number validation for invalid input', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     const {page, modal} = await openFullDialog(pw, request);
@@ -279,10 +280,10 @@ test('MM-T2496_1 - Number validation for invalid input', {tag: '@interactive_dia
     await number.pressSequentially('invalid-number');
     await modal.locator('#appsModalSubmit').click();
 
-    // * The number element shows the required error
-    await expect(modal.locator('.modal-body > .form-group').nth(2).locator('div.error-text')).toContainText(
-        'This field is required.',
-    );
+    // * The browser's number validation rejects the value, so the dialog stays open and nothing is submitted
+    await expect(number).toHaveJSProperty('validity.valid', false);
+    await expect(number).toHaveJSProperty('validationMessage', 'Please enter a number.');
+    await expect(modal).toBeVisible();
 
     await closeAppsModal(page);
 });

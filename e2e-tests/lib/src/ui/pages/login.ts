@@ -72,9 +72,9 @@ export default class LoginPage {
         this.footer = new components.Footer(page.getByTestId('hfroute-footer'));
     }
 
+    /** The login form is shown. The title is not checked: a custom brand image takes its place. */
     async toBeVisible() {
         await this.page.waitForLoadState('networkidle');
-        await expect(this.title).toBeVisible();
         await expect(this.loginInput).toBeVisible();
         await expect(this.passwordInput).toBeVisible();
     }

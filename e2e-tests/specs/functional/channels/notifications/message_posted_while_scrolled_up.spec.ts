@@ -15,9 +15,12 @@ test(
         await adminClient.addToTeam(team.id, viewer.id);
         const offTopic = await adminClient.getChannelByName(team.id, 'off-topic');
 
-        // # Another user posts 30 messages in off-topic
+        // # Another user posts 30 multi-line messages in off-topic, so the channel is taller than the window
         for (let i = 0; i < 30; i++) {
-            await userClient.createPost({channel_id: offTopic.id, message: `${i} ${pw.random.id()}`});
+            await userClient.createPost({
+                channel_id: offTopic.id,
+                message: `${i} ${pw.random.id()}\n\nsecond line\n\nthird line`,
+            });
         }
 
         // # The viewer opens off-topic and scrolls to the top of the channel

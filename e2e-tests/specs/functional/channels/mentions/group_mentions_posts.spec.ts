@@ -133,12 +133,16 @@ test('MM-T2443 - Group Mentions when Channel is Group Synced', {tag: '@group_men
     await enableGroupMention(adminClient, board.group, groupName);
     await enableGroupMention(adminClient, developers.group, groupName2);
 
-    // # Create a channel, link the board group to it, add the board user and make it private and group-synced
+    // # Create a channel, link the board group to it (auto-add puts the board user in), and make it private and group-synced
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'group-mention-2', displayName: 'Group Mentions 2', unique: true}),
     );
     await adminClient.linkGroupSyncable(board.group.id, channel.id, 'channel', {auto_add: true});
-    await adminClient.addToChannel(board.user.id, channel.id);
+
+    // * The board user is added to the channel by the group link, so wait for it instead of adding them twice
+    await expect(async () => {
+        await adminClient.getChannelMember(channel.id, board.user.id);
+    }).toPass({timeout: pw.duration.half_min});
     await adminClient.patchChannel(channel.id, {group_constrained: true, type: 'P'});
 
     // # Log in as the board user and visit the channel

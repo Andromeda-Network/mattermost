@@ -6,7 +6,10 @@ import {expect, getRandomId, test, type PlaywrightExtended} from '@mattermost/pl
 import {
     createPostWithToken,
     downloadAndUnzipExportFile,
+    enableComplianceExport,
+    exportUntilFileAvailable,
     goToComplianceAndExport,
+    gotoCompliancePage,
     setupComplianceExport,
 } from './compliance_helpers';
 
@@ -30,8 +33,8 @@ async function setupBot(pw: PlaywrightExtended) {
         throw new Error('Expected a token secret from createUserAccessToken');
     }
 
-    // # Do an initial export
-    await goToComplianceAndExport(page);
+    // # Enable the CSV export and do an initial export
+    await goToComplianceAndExport(page, 'csv');
 
     return {...setup, bot, channel, token};
 }
@@ -60,10 +63,11 @@ test.describe('Compliance Export - bot posts', () => {
             props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
         });
         await page.goto(`/${team.name}/channels/${channel.name}`);
-        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message, {exact: true})).toBeVisible();
 
         // # Run the export and download it
-        const firstRow = await goToComplianceAndExport(page);
+        await gotoCompliancePage(page);
+        const firstRow = await exportUntilFileAvailable(page);
         const exported = await downloadAndUnzipExportFile(page, firstRow);
 
         try {
@@ -90,10 +94,12 @@ test.describe('Compliance Export - bot posts', () => {
             props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
         });
         await page.goto(`/${team.name}/channels/${channel.name}`);
-        await expect(page.getByText(message)).toBeVisible();
+        await expect(page.getByText(message, {exact: true})).toBeVisible();
 
         // # Enable the Actiance export, run it and download it
-        const firstRow = await goToComplianceAndExport(page, 'actiance');
+        await gotoCompliancePage(page);
+        await enableComplianceExport(page, 'actiance');
+        const firstRow = await exportUntilFileAvailable(page);
         const exported = await downloadAndUnzipExportFile(page, firstRow);
 
         try {

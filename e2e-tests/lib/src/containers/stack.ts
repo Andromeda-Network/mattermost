@@ -38,6 +38,7 @@ import {
     NGINX_PORT,
     NGINX_SSL_PORT,
     SUBPATH_DEFAULT,
+    UNSET_ENV,
     WEBHOOK_ALIAS,
     WEBHOOK_PORT,
 } from './constants';
@@ -52,6 +53,7 @@ import {
     OPENSEARCH_VERSION,
     POSTGRES_IMAGE,
 } from './default_images';
+import {SERVER_ENV_BASELINE} from './env_baseline';
 import {startInbucketContainer} from './inbucket_container';
 import {logTestcontainers, warnTestcontainers} from './log';
 import {resolveMattermostBootEnv, startMattermostContainer} from './mattermost_container';
@@ -392,7 +394,12 @@ async function restartMattermostContainerLocked(env: Record<string, string>, uns
 
     const overrides = {...testConfig.bootEnvOverrides, ...env};
     for (const key of unset) {
-        delete overrides[key];
+        // A baseline var is always booted with unless an override marks it removed; any other is just dropped.
+        if (key in SERVER_ENV_BASELINE) {
+            overrides[key] = UNSET_ENV;
+        } else {
+            delete overrides[key];
+        }
     }
     testConfig.bootEnvOverrides = overrides;
 

@@ -47,12 +47,17 @@ async function verifyRenamePrivateChannel(
         // # Open the channel menu
         await openChannelMenu(page);
 
-        // * Verify the rename option is shown or hidden as expected
-        const renameItem = page.getByRole('menuitem', {name: /Rename channel/i});
+        // * Verify the channel name can be edited (the Info tab of Channel Settings) or not, as expected
+        const settingsItem = page.getByRole('menuitem', {name: 'Channel Settings'});
+        const {channelSettingsModal} = channelsPage;
         if (canRename) {
-            await expect(renameItem, `${label} can rename the channel`).toBeVisible();
-        } else {
-            await expect(renameItem, `${label} cannot rename the channel`).toHaveCount(0);
+            await expect(settingsItem, `${label} can open channel settings`).toBeVisible();
+            await settingsItem.click();
+            await expect(channelSettingsModal.infoTab, `${label} can rename the channel`).toBeVisible();
+        } else if (await settingsItem.isVisible()) {
+            await settingsItem.click();
+            await expect(channelSettingsModal.container).toBeVisible();
+            await expect(channelSettingsModal.infoTab, `${label} cannot rename the channel`).toHaveCount(0);
         }
     }
 }

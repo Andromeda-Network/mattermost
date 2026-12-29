@@ -18,7 +18,7 @@ export default class UserAccountMenu {
     constructor(container: Locator) {
         this.container = container;
 
-        this.setCustomStatus = container.getByRole('menuitem', {name: 'Set custom status text'});
+        this.setCustomStatus = container.getByRole('menuitem', {name: 'Set custom status'});
         this.online = container.getByRole('menuitemradio', {name: 'Online'});
         this.away = container.getByRole('menuitemradio', {name: 'Away'});
         this.dnd = container.locator('[id="userAccountMenu\\.dndMenuItem"]');

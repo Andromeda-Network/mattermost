@@ -15,6 +15,8 @@ import {
     MATTERMOST_DATA_DIR,
     MATTERMOST_ALIAS,
     MATTERMOST_FIXED_HOST_PORT,
+    MATTERMOST_METRICS_FIXED_HOST_PORT,
+    MATTERMOST_METRICS_PORT,
     MATTERMOST_PORT,
     POSTGRES_ALIAS,
     POSTGRES_DB,
@@ -23,6 +25,7 @@ import {
     POSTGRES_USER,
     SUBPATH_DEFAULT,
     TESTCONTAINERS_LABELS,
+    UNSET_ENV,
 } from './constants';
 import {SERVER_ENV_BASELINE} from './env_baseline';
 import {logTestcontainers} from './log';
@@ -38,7 +41,7 @@ import {wait} from '@/util';
 // connectivity. Does not configure additional services (LDAP/Keycloak/etc.) — each spec enables
 // those itself via pw.ensure<Service>().
 export function resolveMattermostBootEnv(extraEnv: Record<string, string> = {}): Record<string, string> {
-    return {
+    const env = {
         ...SERVER_ENV_BASELINE,
         // testConfig.subpathMode boots directly on the subpath; serverEnv/extraEnv can still
         // override this explicitly.
@@ -47,6 +50,9 @@ export function resolveMattermostBootEnv(extraEnv: Record<string, string> = {}):
         ...extraEnv,
         ...structuralEnv(extraEnv),
     };
+
+    // A baseline var an override marked as removed is left out of the boot env altogether.
+    return Object.fromEntries(Object.entries(env).filter(([, value]) => value !== UNSET_ENV));
 }
 
 const POSTGRES_DSN = `postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_ALIAS}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable&connect_timeout=10&binary_parameters=yes`;
@@ -198,6 +204,7 @@ function startServerWithRetry(networkName: string, env: Record<string, string>):
         await removeLeftoverServerContainers();
         await removeOrphanedServerContainers();
         await waitForHostPortFree(MATTERMOST_FIXED_HOST_PORT);
+        await waitForHostPortFree(MATTERMOST_METRICS_FIXED_HOST_PORT);
 
         let builder = new GenericContainer(testConfig.serverImage)
             .withPlatform('linux/amd64') // The published server images are amd64-only.
@@ -209,7 +216,10 @@ function startServerWithRetry(networkName: string, env: Record<string, string>):
             // Fixed rather than random: a random host port would change on every
             // restartMattermostContainer(), staling a host-reachable ServiceSettings.SiteURL
             // (see server_env.ts's ensureSiteUrl()) the moment the container is replaced.
-            .withExposedPorts({container: MATTERMOST_PORT, host: MATTERMOST_FIXED_HOST_PORT})
+            .withExposedPorts(
+                {container: MATTERMOST_PORT, host: MATTERMOST_FIXED_HOST_PORT},
+                {container: MATTERMOST_METRICS_PORT, host: MATTERMOST_METRICS_FIXED_HOST_PORT},
+            )
             .withEnvironment(env)
             // Bind-mounted unconditionally so local-disk FileSettings data survives
             // restartMattermostContainer()'s docker rm -f; a harmless empty directory when a

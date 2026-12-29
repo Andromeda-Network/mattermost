@@ -248,7 +248,7 @@ test(
 
             // * The channel is private, no message is shown and Manage Members is enabled
             await expectChannelType(page, 'private');
-            await expect(page.getByTestId(DISABLED_MEMBER)).not.toHaveText(disabledMessage);
+            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveCount(0);
             await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeEnabled();
 
             // # Convert the channel back to public
@@ -293,7 +293,7 @@ test(
             // * The public channel shows no message and Manage Members is enabled
             await visitChannelConfigPage(page, channel);
             await expectChannelType(page, 'public');
-            await expect(page.getByTestId(DISABLED_MEMBER)).not.toHaveText(disabledMessage);
+            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveCount(0);
             await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeEnabled();
 
             // # Convert the channel to private

@@ -50,9 +50,10 @@ test(
                 .poll(async () => (await adminClient.getConfig()).SupportSettings.CustomTermsOfServiceEnabled)
                 .toBe(true);
 
-            // # Log in as the test user and open the team's town square
+            // # Log in as the test user and open the site root, which redirects to the terms of service (a team URL
+            // would leave the initial loading screen over the page, since the team controller never mounts)
             const {page} = await pw.testBrowser.login(user);
-            await page.goto(`/${team.name}/channels/town-square`);
+            await page.goto('/');
 
             // * Verify the custom terms of service text is shown
             await expect(page.getByTestId('termsOfService')).toContainText(customTermsOfServiceText);
@@ -108,9 +109,9 @@ test(
             // * Verify the admin is returned to the custom terms of service page
             await expect(adminPage).toHaveURL(/\/admin_console\/compliance\/custom_terms_of_service/);
 
-            // # Log in as the test user and open the team's town square
+            // # Log in as the test user and open the site root, which redirects to the terms of service
             const {page} = await pw.testBrowser.login(user);
-            await page.goto(`/${team.name}/channels/town-square`);
+            await page.goto('/');
 
             // * Verify the first terms are shown
             await expect(page.getByTestId('termsOfService')).toContainText(firstTOS);
@@ -128,7 +129,7 @@ test(
             await expect(adminPage).toHaveURL(/\/admin_console\/compliance\/custom_terms_of_service/);
 
             // # Reload as the test user
-            await page.goto(`/${team.name}/channels/town-square`);
+            await page.goto('/');
 
             // * Verify the new terms are shown
             await expect(page.getByTestId('termsOfService')).toContainText(secondTOS);

@@ -174,10 +174,12 @@ test(
  * category.
  */
 test('MM-T2017_3 Should not double already open GMs in a custom category', {tag: '@channel_sidebar'}, async ({pw}) => {
-    const {adminClient, user, channelsPage, page} = await setup(pw);
+    const {adminClient, userClient, user, channelsPage, page} = await setup(pw);
     const user1 = await pw.createNewUserProfile(adminClient);
     const user2 = await pw.createNewUserProfile(adminClient);
-    const gmChannel = await adminClient.createGroupChannel([user.id, user1.id, user2.id]);
+    // The user creates the GM, so that it has the same three members as the one the DM modal opens: a GM created by
+    // the admin client would have the admin as a member as well
+    const gmChannel = await userClient.createGroupChannel([user1.id, user2.id]);
 
     // # Post a message as one of the users
     await adminClient.createPost({channel_id: gmChannel.id, user_id: user1.id, message: `Hey ${user.username}`});

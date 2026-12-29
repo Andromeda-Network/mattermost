@@ -58,8 +58,10 @@ import {
     ensureOpenldap,
     ensureOpensearch,
     ensurePostgresSearch,
+    refreshPostStats,
     enableUserMfa,
     ensureServerEnv,
+    ensureServerEnvUnset,
     ensureSiteUrl,
     requireSubpathServer,
     requireWebhook,
@@ -285,10 +287,12 @@ export class PlaywrightExtended {
     readonly ensureOpenldap;
     readonly ensureOpensearch;
     readonly ensurePostgresSearch;
+    readonly refreshPostStats;
     readonly enableUserMfa;
     readonly ensureInternalSiteUrl;
     readonly ensurePhase2MigrationCompleted;
     readonly ensureServerEnv;
+    readonly ensureServerEnvUnset;
     readonly ensureSiteUrl;
     readonly requireSubpathServer;
     readonly requireWebhook;
@@ -426,10 +430,12 @@ export class PlaywrightExtended {
         this.ensureOpenldap = ensureOpenldap;
         this.ensureOpensearch = ensureOpensearch;
         this.ensurePostgresSearch = ensurePostgresSearch;
+        this.refreshPostStats = refreshPostStats;
         this.enableUserMfa = enableUserMfa;
         this.ensureInternalSiteUrl = ensureInternalSiteUrl;
         this.ensurePhase2MigrationCompleted = ensurePhase2MigrationCompleted;
         this.ensureServerEnv = ensureServerEnv;
+        this.ensureServerEnvUnset = ensureServerEnvUnset;
         this.ensureSiteUrl = ensureSiteUrl;
         this.requireSubpathServer = requireSubpathServer;
         this.requireWebhook = requireWebhook;

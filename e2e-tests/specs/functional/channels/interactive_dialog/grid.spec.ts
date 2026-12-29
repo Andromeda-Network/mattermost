@@ -37,17 +37,16 @@ async function openGridDialog(
 const gridRows = (page: Page) => appsModal(page).locator('.apps-form-grid tbody tr');
 
 async function expectTierWidth(page: Page, tier: keyof typeof TIER_WIDTHS) {
+    // Poll for the width to settle on the tier: a resize is animated, and an earlier, wider width must not pass
     await expect
         .poll(
             async () => {
                 const box = await page.locator('.modal-dialog.apps-form-modal-dialog').boundingBox();
-                return Math.round(box?.width ?? 0);
+                return Math.abs(Math.round(box?.width ?? 0) - TIER_WIDTHS[tier]);
             },
             {message: `${tier} tier width`},
         )
-        .toBeGreaterThanOrEqual(TIER_WIDTHS[tier] - 2);
-    const box = await page.locator('.modal-dialog.apps-form-modal-dialog').boundingBox();
-    expect(Math.abs((box?.width ?? 0) - TIER_WIDTHS[tier])).toBeLessThanOrEqual(2);
+        .toBeLessThanOrEqual(2);
 }
 
 async function chooseWidth(page: Page, label: string) {

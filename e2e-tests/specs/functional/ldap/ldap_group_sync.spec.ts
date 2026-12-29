@@ -3,7 +3,7 @@
 
 import type {Page} from '@playwright/test';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {Switch, expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {
@@ -12,6 +12,7 @@ import {
     expectSaved,
     gridSearchInput,
     ldapGroupTags,
+    pressChannelPrivacyToggle,
     provisionLdapUser,
     requireLdapGroups,
 } from './ldap_group_helpers';
@@ -131,8 +132,7 @@ test(
 
         // # Go to the team configuration page and turn on sync group members
         await gotoTeamConfiguration(page, team.id);
-        await page.getByTestId('syncGroupSwitch-button').scrollIntoViewIfNeeded();
-        await page.getByTestId('syncGroupSwitch-button').click({force: true});
+        await new Switch(page.locator('body'), 'syncGroupSwitch-button').set(true);
 
         // # Add the board group to the team
         await addGroupToSyncable(page, '#addGroupsToTeamToggle', board.name);
@@ -211,7 +211,7 @@ test('MM-T2628 - List of Channels', {tag: ldapGroupTags}, async ({pw}) => {
 
     // # Make the channel private, then cancel
     await gotoChannelConfiguration(page, channel.id);
-    await page.getByTestId('allow-all-toggle-private').click({force: true});
+    await pressChannelPrivacyToggle(page, 'private');
     await page.locator('#cancelButtonSettings').click();
     await page.locator('#confirmModalButton').click();
     await gotoChannelConfiguration(page, channel.id);
@@ -220,7 +220,7 @@ test('MM-T2628 - List of Channels', {tag: ldapGroupTags}, async ({pw}) => {
     await expectChannelPrivacy(page, 'public');
 
     // # Make the channel private and save
-    await page.getByTestId('allow-all-toggle-private').click({force: true});
+    await pressChannelPrivacyToggle(page, 'private');
     await saveAndConfirm(page);
 
     // # Visit the channel configuration page again
@@ -261,7 +261,7 @@ test('MM-T2629 - Private to public - More....', {tag: ldapGroupTags}, async ({pw
 
     // # Make the channel public, then cancel
     await gotoChannelConfiguration(page, privateChannel.id);
-    await page.getByTestId('allow-all-toggle-public').click({force: true});
+    await pressChannelPrivacyToggle(page, 'public');
     await page.locator('#cancelButtonSettings').click();
     await page.locator('#confirmModalButton').click();
     await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
@@ -273,7 +273,7 @@ test('MM-T2629 - Private to public - More....', {tag: ldapGroupTags}, async ({pw
     await expectChannelPrivacy(page, 'private');
 
     // # Make the channel public and save
-    await page.getByTestId('allow-all-toggle-public').click({force: true});
+    await pressChannelPrivacyToggle(page, 'public');
     await saveAndConfirm(page);
     await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
 
@@ -385,12 +385,30 @@ test('MM-T2639 - Policy settings (in System Console tests, likely)', {tag: ldapG
     await userSession.channelsPage.sidebarRight.addMembersButton.click();
     await expect(userSession.page.getByRole('dialog', {name: `Add people to ${channel.display_name}`})).toBeVisible();
 
-    // # As admin, uncheck the private channel permissions for all users in the system scheme
+    // # As admin, uncheck "Manage Channel Members" under "Manage Private Channels" for all members in the system scheme
     const adminSession = await pw.testBrowser.login(adminUser);
     await adminSession.page.goto('/admin_console/user_management/permissions/system_scheme');
-    await adminSession.page.getByTestId('all_users-private_channel-checkbox').click();
+    const privateChannelPermissions = adminSession.page.getByTestId(
+        'all_users-private_channel-manage_private_channel_members_and_read_groups-checkbox',
+    );
+    await expect(privateChannelPermissions).toBeVisible();
+
+    // (the page resets the form once it finishes loading the roles, which undoes a click made too early, so the
+    // click is repeated until the box stays unchecked and Save is enabled)
+    await expect(async () => {
+        if (/\bchecked\b/.test((await privateChannelPermissions.getAttribute('class')) ?? '')) {
+            await privateChannelPermissions.click();
+        }
+        await expect(privateChannelPermissions).not.toHaveClass(/\bchecked\b/, {timeout: 2000});
+        await expect(adminSession.page.locator('#saveSetting')).toBeEnabled({timeout: 2000});
+    }).toPass();
     await adminSession.page.locator('#saveSetting').click();
     await expectSaved(adminSession.page);
+
+    // * The server no longer grants members the right to manage private channel members
+    await expect
+        .poll(async () => (await adminClient.getRoleByName('channel_user')).permissions)
+        .not.toContain('manage_private_channel_members');
 
     // # Convert the channel to private
     await adminClient.updateChannelPrivacy(channel.id, 'P');

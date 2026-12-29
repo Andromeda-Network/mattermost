@@ -71,6 +71,19 @@ export async function exportCompliance(page: Page) {
 }
 
 /** Opens the compliance page, optionally enables the export, and runs it. */
+/**
+ * Runs the export until the newest job has a file to download. A job that started right after a post
+ * was created can finish with no messages; exports are incremental, so the next job picks the post up.
+ */
+export async function exportUntilFileAvailable(page: Page) {
+    let firstRow = exportJobRows(page).first();
+    await expect(async () => {
+        firstRow = await exportCompliance(page);
+        await expect(firstRow.getByRole('link', {name: 'Download'})).toBeVisible({timeout: 2000});
+    }).toPass({timeout: FIVE_MINUTES});
+    return firstRow;
+}
+
 export async function goToComplianceAndExport(page: Page, format?: ExportFormat) {
     await gotoCompliancePage(page);
     if (format) {

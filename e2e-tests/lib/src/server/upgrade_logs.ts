@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {promisify} from 'node:util';
 
-import {TESTCONTAINERS_LABEL_KEY, TESTCONTAINERS_LABEL_VALUE} from '../containers/constants';
+import {findLabeledContainerId} from '../containers/find_container';
 import {logTestcontainers} from '../containers/log';
 
 import {testConfig} from '@/test_config';
@@ -92,30 +92,4 @@ async function writeDockerLogs(containerId: string, outPath: string, highlightsP
     } catch (error) {
         logTestcontainers(`saveUpgradePhaseLogs: docker logs failed for ${containerId.slice(0, 12)}: ${String(error)}`);
     }
-}
-
-/** Finds a Testcontainers-labeled container, including stopped ones, whose image matches `imagePattern`. */
-async function findLabeledContainerId(imagePattern: RegExp): Promise<string | undefined> {
-    try {
-        const {stdout} = await execFileAsync('docker', [
-            'ps',
-            '-aq',
-            '--filter',
-            `label=${TESTCONTAINERS_LABEL_KEY}=${TESTCONTAINERS_LABEL_VALUE}`,
-        ]);
-        const ids = stdout
-            .split('\n')
-            .map((id) => id.trim())
-            .filter(Boolean);
-
-        for (const id of ids) {
-            const {stdout: image} = await execFileAsync('docker', ['inspect', '-f', '{{.Config.Image}}', id]);
-            if (imagePattern.test(image.trim())) {
-                return id;
-            }
-        }
-    } catch {
-        // Best-effort — missing postgres must not fail the upgrade suite.
-    }
-    return undefined;
 }

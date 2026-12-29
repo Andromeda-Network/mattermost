@@ -317,9 +317,9 @@ test(
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
         await gotoCustomization(page);
 
-        // * Verify the existing Site Name is empty
+        // * Verify the Site Name shows its default, which the server applies when the name is empty
         const siteNameInput = page.getByTestId('TeamSettings.SiteNameinput');
-        await expect(siteNameInput).toHaveValue('');
+        await expect(siteNameInput).toHaveValue('Mattermost');
 
         // # Configure a custom Site Name, save and log out
         const siteName = 'MM-T1282';
@@ -359,6 +359,6 @@ test(
         // * Verify the About modal renders the default Site Name
         await third.systemConsolePage.sidebar.header.openAbout();
         await expect(third.page.getByRole('dialog', {name: 'About Mattermost'})).toBeVisible();
-        expect((await adminClient.getConfig()).TeamSettings.SiteName).toBe('');
+        expect((await adminClient.getConfig()).TeamSettings.SiteName).toBe('Mattermost');
     },
 );

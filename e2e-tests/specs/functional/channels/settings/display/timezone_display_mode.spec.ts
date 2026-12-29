@@ -81,8 +81,8 @@ async function setTimezone(channelsPage: ChannelsPage, mode: {automatic: true} |
         await automatic.check({force: true});
         await expect(automatic).toBeChecked();
 
-        // * The timezone select is disabled
-        await expect(timezoneSelect).toBeDisabled();
+        // * The timezone select is not offered while the timezone is automatic
+        await expect(timezoneSelect).toHaveCount(0);
     } else {
         // # Type the new timezone and select it
         await timezoneSelect.fill(mode.label);
@@ -196,6 +196,8 @@ test('MM-T301_2 Change timezone manually', {tag: '@account_setting'}, async ({pw
     }
 
     // # Enter an invalid timezone
+    const savedTimezone = (await userClient.getMe()).timezone?.manualTimezone;
+    expect(savedTimezone).toBeTruthy();
     const {modal, display} = await openTimezoneSection(channelsPage);
     await display.container.locator('#automaticTimezoneInput').uncheck({force: true});
     const timezoneSelect = display.container.getByRole('combobox', {name: 'Timezone'});
@@ -205,6 +207,6 @@ test('MM-T301_2 Change timezone manually', {tag: '@account_setting'}, async ({pw
 
     // * The timezone is unchanged
     const me = await userClient.getMe();
-    expect(me.timezone?.manualTimezone).toBe(lisbonTz);
+    expect(me.timezone?.manualTimezone).toBe(savedTimezone);
     await modal.close();
 });

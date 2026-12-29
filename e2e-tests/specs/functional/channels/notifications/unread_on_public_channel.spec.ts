@@ -23,10 +23,13 @@ test(
         await adminClient.addToChannel(user.id, channel.id);
         await adminClient.addToChannel(otherUser.id, channel.id);
 
-        // # Post a page of messages so the channel can be scrolled up
+        // # Post a page of multi-line messages so the channel is taller than the window and can be scrolled up
         let lastPostId = '';
         for (let i = 0; i < 40; i++) {
-            ({id: lastPostId} = await userClient.createPost({channel_id: channel.id, message: `test${i}`}));
+            ({id: lastPostId} = await userClient.createPost({
+                channel_id: channel.id,
+                message: `test${i}\n\nsecond line\n\nthird line`,
+            }));
         }
 
         // # The user opens the channel and scrolls up
