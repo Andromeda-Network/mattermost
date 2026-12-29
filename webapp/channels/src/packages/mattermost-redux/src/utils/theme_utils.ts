@@ -121,6 +121,8 @@ type ThemeTypeMap = Record<ThemeType | LegacyThemeType, ThemeKey>;
 // object mapping theme types to their respective keys for retrieving the source themes directly
 // - supports mapping old themes to new themes
 const themeTypeMap: ThemeTypeMap = {
+    Telegram: 'telegram',
+    'Telegram Night': 'telegramNight',
     Mattermost: 'denim',
     Organization: 'sapphire',
     'Mattermost Dark': 'indigo',

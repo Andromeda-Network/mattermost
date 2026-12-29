@@ -31,6 +31,8 @@ export default function ChannelPropertyRenderer({value, metadata}: Props) {
                     <>
                         <SidebarBaseChannelIcon
                             channelType={channel.type}
+                            channelId={channel.id}
+                            displayName={channel.display_name}
                         />
                         {channel.display_name}
                     </>

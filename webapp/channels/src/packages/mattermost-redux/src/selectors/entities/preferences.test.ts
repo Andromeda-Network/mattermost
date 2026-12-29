@@ -430,7 +430,7 @@ describe('Selectors.Preferences', () => {
                         },
                     },
                 },
-            } as GlobalState).mentionHighlightLink).toEqual(Preferences.THEMES.telegram.mentionHighlightLink);
+            } as GlobalState).mentionHighlightLink).toEqual(Preferences.THEMES.denim.mentionHighlightLink);
         });
 
         it('system theme with missing colours', () => {
@@ -544,7 +544,7 @@ describe('Selectors.Preferences', () => {
                         },
                     },
                 },
-            } as unknown as GlobalState).codeTheme).toEqual(Preferences.THEMES.telegram.codeTheme);
+            } as unknown as GlobalState).codeTheme).toEqual(Preferences.THEMES.denim.codeTheme);
         });
     });
 

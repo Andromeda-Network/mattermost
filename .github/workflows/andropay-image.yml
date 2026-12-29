@@ -31,7 +31,7 @@ jobs:
           path: webapp/channels/dist
           retention-days: 2
 
-  webapp-test:
+  webapp-types:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -40,18 +40,38 @@ jobs:
       - uses: ./.github/actions/webapp-setup
       - run: npm run check-types
         working-directory: webapp
+
+  webapp-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/webapp-setup
       - run: >
           npx jest --ci
           src/utils/peer_color.test.ts
           src/components/sidebar
           src/components/post/
           src/components/login
+          src/components/properties_card_view
           src/components/user_settings/display/user_settings_theme
           src/packages/mattermost-redux/src/selectors/entities/preferences.test.ts
         working-directory: webapp/channels
 
   server-test:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: mmuser
+          POSTGRES_PASSWORD: mostest_password
+          POSTGRES_DB: mattermost_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U mmuser" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_POSTGRESQL_DSN: postgres://mmuser:mostest_password@localhost:5432/mattermost_test?sslmode=disable&connect_timeout=10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -67,7 +87,7 @@ jobs:
         working-directory: server
 
   image:
-    needs: [webapp, webapp-test, server-test]
+    needs: [webapp, webapp-types, webapp-test, server-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
