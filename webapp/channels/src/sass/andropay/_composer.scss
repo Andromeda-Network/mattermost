@@ -1,5 +1,17 @@
 .app__body {
-    .AdvancedTextEditor__body {
+    #post-create,
+    .post-create__container,
+    .AdvancedTextEditor__footer {
+        background: transparent;
+    }
+
+    .post-create__container .AdvancedTextEditor {
+        padding: 0 var(--tg-gutter);
+    }
+
+    .AdvancedTextEditor .AdvancedTextEditor__body,
+    .AdvancedTextEditor .AdvancedTextEditor__body:hover,
+    .AdvancedTextEditor .AdvancedTextEditor__body:focus-within {
         border: 0;
         border-radius: 16px;
         background: var(--center-channel-bg);
@@ -12,10 +24,8 @@
         unicode-bidi: plaintext;
     }
 
-    .AdvancedTextEditor__footer,
-    #post-create,
-    .post-create__container {
-        background: transparent;
+    .HelpButton__link {
+        display: none;
     }
 
     .SendMessageButton:not([disabled]) {

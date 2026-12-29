@@ -176,7 +176,9 @@ const AdvancedTextEditor = ({
     const fullWidthTextBox = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) === Preferences.CHANNEL_DISPLAY_MODE_FULL_SCREEN);
     const isFormattingBarHidden = useSelector((state: GlobalState) => {
         const preferenceName = getFormattingBarPreferenceName();
-        return getBool(state, Preferences.ADVANCED_TEXT_EDITOR, preferenceName);
+
+        // Hidden until someone asks for it, as in Telegram.
+        return getBool(state, Preferences.ADVANCED_TEXT_EDITOR, preferenceName, true);
     });
     const teammateId = useSelector((state: GlobalState) => getDirectChannel(state, channelId)?.teammate_id || '');
     const teammateDisplayName = useSelector((state: GlobalState) => (teammateId ? getDisplayName(state, teammateId) : ''));

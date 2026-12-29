@@ -3,8 +3,14 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
 
 .app__body {
     #channel_view,
-    #app-content {
+    #app-content,
+    .ThreadViewer {
         background: var(--tg-chat-bg);
+    }
+
+    #post-list,
+    #post-list .post-list-holder-by-time {
+        background: transparent;
     }
 
     #channel-header {
@@ -32,7 +38,7 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
 
     .post-list__content #{$bubble-post},
     .ThreadViewer #{$bubble-post} {
-        padding: 2px 16px;
+        padding: 2px var(--tg-gutter);
 
         &:hover,
         &.post--hovered,
@@ -86,10 +92,21 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
                 font-weight: 600;
             }
 
+            // Beside the bubble, where Telegram puts its quick action, never on top of a message.
             .post-menu {
-                top: -18px;
-                inset-inline-end: 6px;
+                top: auto;
                 right: auto;
+                bottom: 0;
+                left: calc(100% + 6px);
+                width: max-content;
+                border: 0;
+                border-radius: 10px;
+                background: transparent;
+                box-shadow: none;
+            }
+
+            .post-menu__item--show {
+                opacity: 0;
             }
         }
 
@@ -98,13 +115,18 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
             margin: 0;
             background: transparent;
             font-size: 15px;
-            line-height: 21px;
+            line-height: 22px;
+        }
+
+        .post__body,
+        .post__body::before {
+            border: 0;
         }
 
         // Keeps the last line clear of the time in the corner.
         .post-message__text > p:last-child::after {
             display: inline-block;
-            width: 62px;
+            width: 46px;
             height: 1px;
             content: "";
         }
@@ -120,6 +142,59 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
             font-variant-numeric: tabular-nums;
             line-height: 16px;
             opacity: 1;
+        }
+
+        // The time goes where the last line ends, which is the left for Persian.
+        .post__content > .post__img + div:has(.post-message__text:dir(rtl)):not(:has(.Reaction, .attachment, .post-image__columns)) .post__time {
+            right: auto;
+            left: 10px;
+        }
+
+        // Nothing to run beside: give the time a line of its own.
+        .post__content > .post__img + div:has(.attachment, .post-image__columns, .post-message__text > :last-child:not(p)) {
+            padding-bottom: 24px;
+        }
+
+        .attachment {
+            margin: 4px 0 0;
+
+            .attachment__content {
+                padding: 0;
+                border: 0;
+                margin: 0;
+            }
+
+            .attachment__container {
+                padding: 4px 12px;
+                border-width: 0 0 0 3px;
+                border-radius: 4px;
+                background: transparent;
+                box-shadow: none;
+            }
+        }
+
+        // The quoted message above a reply.
+        .post__link {
+            padding: 4px 8px;
+            border-left: 3px solid var(--button-bg);
+            border-radius: 4px;
+            margin: 2px 0 4px;
+            background: rgba(var(--button-bg-rgb), 0.1);
+            font-size: 13px;
+            line-height: 20px;
+        }
+
+        &:hover,
+        &.post--hovered {
+            .post-menu__item--show {
+                opacity: 1;
+            }
+
+            @media screen and (min-width: 769px) {
+                .post__header .post-menu {
+                    background: var(--tg-bubble-in);
+                }
+            }
         }
 
         &.same--root.same--user {
@@ -147,6 +222,20 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
                 border-end-end-radius: 0;
                 border-end-start-radius: var(--tg-bubble-radius);
             }
+
+            .post__header .post-menu {
+                right: calc(100% + 6px);
+                left: auto;
+            }
+        }
+
+        // Room beside the bubble for the actions button.
+        .post__content > .post__img + div {
+            max-width: min(var(--tg-bubble-max-width), calc(100% - 80px));
+        }
+
+        &.current--user .post__content > .post__img + div {
+            max-width: min(var(--tg-bubble-max-width), calc(100% - 40px));
         }
     }
 
@@ -160,8 +249,29 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
         font-weight: 600;
     }
 
-    .DateSeparator .separator__hr {
+    .DateSeparator .separator__hr,
+    .NotificationSeparator .separator__hr {
         border-color: transparent;
+    }
+
+    .NotificationSeparator .separator__text {
+        background: var(--tg-bubble-in);
+        color: var(--button-bg);
+    }
+
+    // Touch has no hover. One button opens the full menu, replies included.
+    @media screen and (max-width: 768px) {
+        .post .post__header .post-menu {
+            background: transparent;
+
+            li:not(:has([id^="CENTER_button_"], [id^="RHS_ROOT_button_"], [id^="RHS_COMMENT_button_"])) {
+                display: none;
+            }
+        }
+
+        #navbar .navbar-toggle.navbar-right__icon {
+            background: transparent;
+        }
     }
 
     .Reaction {

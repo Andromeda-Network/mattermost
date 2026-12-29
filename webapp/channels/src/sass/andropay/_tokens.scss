@@ -13,6 +13,10 @@
     --tg-bubble-radius-joined: 6px;
     --tg-bubble-max-width: 560px;
     --tg-avatar-size: 42px;
+
+    // Telegram keeps the conversation in a centred column on wide screens.
+    --tg-column: 760px;
+    --tg-gutter: max(16px, calc((100% - var(--tg-column)) / 2));
 }
 
 @for $i from 0 through 6 {
@@ -23,8 +27,8 @@
 
 // The wallpaper and the outgoing bubble are derived from the theme, so custom themes keep working.
 .app__body {
-    --tg-chat-bg: color-mix(in srgb, var(--button-bg) 16%, var(--center-channel-bg));
+    --tg-chat-bg: color-mix(in srgb, var(--button-bg) 12%, var(--center-channel-bg));
     --tg-bubble-in: var(--center-channel-bg);
-    --tg-bubble-out: color-mix(in srgb, var(--button-bg) 18%, var(--center-channel-bg));
+    --tg-bubble-out: color-mix(in srgb, var(--button-bg) 32%, var(--center-channel-bg));
     --tg-meta: rgba(var(--center-channel-color-rgb), 0.6);
 }

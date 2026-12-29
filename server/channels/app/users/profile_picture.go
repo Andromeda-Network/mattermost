@@ -5,7 +5,6 @@ package users
 
 import (
 	"bytes"
-	"hash/fnv"
 	"image"
 	"image/color"
 	"image/draw"
@@ -14,7 +13,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"strings"
+	"unicode"
 
 	"github.com/golang/freetype"
 	"github.com/golang/freetype/truetype"
@@ -98,51 +97,61 @@ func (us *UserService) GetDefaultProfileImage(user *model.User) ([]byte, error) 
 		return botDefaultImage, nil
 	}
 
-	return createProfileImage(user.Username, user.Id, *us.config().FileSettings.InitialFont)
-}
-
-func createProfileImage(username string, userID string, initialFont string) ([]byte, error) {
-	colors := []color.NRGBA{
-		{197, 8, 126, 255},
-		{227, 207, 18, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
+	name := user.FirstName
+	if name == "" {
+		name = user.Username
 	}
 
-	h := fnv.New32a()
-	h.Write([]byte(userID))
-	seed := h.Sum32()
+	return createProfileImage(name, user.Id, *us.config().FileSettings.InitialFont)
+}
 
-	initial := string(strings.ToUpper(username)[0])
+// peerColors and peerColorIndex match --peer-N and getPeerColorIndex in the web app, so a
+// person's lettered avatar has the colour of their name.
+var peerColors = []color.NRGBA{
+	{204, 80, 73, 255},
+	{214, 119, 34, 255},
+	{149, 92, 219, 255},
+	{64, 169, 32, 255},
+	{48, 158, 186, 255},
+	{54, 138, 209, 255},
+	{199, 80, 139, 255},
+}
+
+const persianInitialFont = "Vazirmatn-Bold.ttf"
+
+func peerColorIndex(id string) int {
+	hash := 0
+	for _, char := range []byte(id) {
+		hash = (hash*31 + int(char)) % 1000003
+	}
+	return hash % len(peerColors)
+}
+
+// profileInitial is the first letter or digit of a name, or '#' when it has none.
+func profileInitial(name string) rune {
+	for _, char := range name {
+		if unicode.IsLetter(char) || unicode.IsDigit(char) {
+			return unicode.ToUpper(char)
+		}
+	}
+	return '#'
+}
+
+func createProfileImage(name string, userID string, initialFont string) ([]byte, error) {
+	initial := profileInitial(name)
 
 	font, err := getFont(initialFont)
 	if err != nil {
 		return nil, DefaultFontError
 	}
+	if font.Index(initial) == 0 {
+		// The configured font has no such letter; this one covers Persian and Arabic.
+		if font, err = getFont(persianInitialFont); err != nil {
+			return nil, DefaultFontError
+		}
+	}
 
-	color := colors[int64(seed)%int64(len(colors))]
+	color := peerColors[peerColorIndex(userID)]
 
 	dstImg := image.NewRGBA(image.Rect(0, 0, imageProfilePixelDimension, imageProfilePixelDimension))
 
@@ -160,20 +169,21 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 		Face: face,
 	}
 
-	bounds, advance, ok := face.GlyphBounds([]rune(initial)[0])
+	bounds, _, ok := face.GlyphBounds(initial)
 
 	if !ok {
 		return nil, GlyphError
 	}
 
-	x := (fixed.I(imageProfilePixelDimension) - advance) / 2
-	y := (fixed.I(imageProfilePixelDimension) + (bounds.Max.Y - bounds.Min.Y)) / 2
+	// Centred on the drawn shape: Persian letters reach below the baseline.
+	x := (fixed.I(imageProfilePixelDimension) - bounds.Min.X - bounds.Max.X) / 2
+	y := (fixed.I(imageProfilePixelDimension) - bounds.Min.Y - bounds.Max.Y) / 2
 
 	d.Dot = fixed.Point26_6{
 		X: x,
 		Y: y,
 	}
-	d.DrawString(initial)
+	d.DrawString(string(initial))
 
 	buf := new(bytes.Buffer)
 
