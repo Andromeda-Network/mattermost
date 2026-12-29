@@ -86,6 +86,8 @@ jobs:
       - run: |
           make setup-go-work
           go test ./config -run 'ClientConfig|GitLabSignIn'
+          go test ./channels/app/users -run TestCreateProfileImage -count=1
+          go test ./channels/app/users -run TestCreateProfileImage
           go test ./channels/app/oauthproviders/...
         working-directory: server
 
