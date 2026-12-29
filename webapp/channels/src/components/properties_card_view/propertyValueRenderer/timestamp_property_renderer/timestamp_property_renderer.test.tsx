@@ -42,7 +42,7 @@ describe('TimestampPropertyRenderer', () => {
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
-        expect(timestampElement).toHaveTextContent('Thursday, January 20, 2022 at 4:00:00 PM');
+        expect(timestampElement).toHaveTextContent('Thursday, January 20, 2022 at 16:00:00');
     });
 
     it('should handle zero timestamp value', () => {
@@ -57,7 +57,7 @@ describe('TimestampPropertyRenderer', () => {
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
-        expect(timestampElement).toHaveTextContent('Thursday, January 1, 1970 at 12:00:00 AM');
+        expect(timestampElement).toHaveTextContent('Thursday, January 1, 1970 at 00:00:00');
     });
 
     it('should handle negative timestamp value', () => {
@@ -72,7 +72,7 @@ describe('TimestampPropertyRenderer', () => {
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
-        expect(timestampElement).toHaveTextContent('Wednesday, December 31, 1969 at 12:00:00 AM');
+        expect(timestampElement).toHaveTextContent('Wednesday, December 31, 1969 at 00:00:00');
     });
 
     it('should handle future timestamp value', () => {
@@ -87,10 +87,10 @@ describe('TimestampPropertyRenderer', () => {
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
-        expect(timestampElement).toHaveTextContent('Wednesday, May 18, 2033 at 3:33:20 AM');
+        expect(timestampElement).toHaveTextContent('Wednesday, May 18, 2033 at 03:33:20');
     });
 
-    it('should render in 12-hour format by default', () => {
+    it('should render in 24-hour format by default', () => {
         const timeValue = {
             value: 1642701600000, // January 20, 2022 2:00:00 PM UTC
         } as PropertyValue<number>;
@@ -102,7 +102,7 @@ describe('TimestampPropertyRenderer', () => {
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
-        expect(timestampElement).toHaveTextContent('Thursday, January 20, 2022 at 6:00:00 PM');
+        expect(timestampElement).toHaveTextContent('Thursday, January 20, 2022 at 18:00:00');
     });
 
     it('should render in 24-hour format when military time preference is enabled', () => {

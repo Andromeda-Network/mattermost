@@ -33,9 +33,9 @@ describe('mapStateToProps', () => {
     } as unknown as GlobalState;
 
     describe('hourCycle', () => {
-        test('hourCycle should be h12 when military time is false and the prop was not set', () => {
+        test('hourCycle should be h23 when no preference and no prop was set', () => {
             const props = mapStateToProps(initialState, {});
-            expect(props.hourCycle).toBe('h12');
+            expect(props.hourCycle).toBe('h23');
         });
 
         test('hourCycle should be h23 when military time is true and the prop was not set', () => {
