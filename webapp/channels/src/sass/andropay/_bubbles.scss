@@ -1,0 +1,421 @@
+// What makes the bubbles read as Telegram: groups with one tail and one picture, a time and a
+// tick on every message, pictures and big emoji without a frame, and buttons under the message.
+// Loaded after _conversation, which sets the bubble itself.
+$bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):not(.post--editing)";
+$row: ".post-list__content .item_measurer";
+
+// A message whose next one belongs to the same person and thread.
+$continues: "#{$row}:has(+ .item_measurer .post.same--root.same--user)";
+
+.app__body {
+    #channel_view .post-list__content,
+    #post-list {
+        background-color: var(--tg-chat-bg);
+        background-image: var(--tg-wallpaper);
+        background-size: 320px;
+    }
+
+    #post-list .post-list__content {
+        background: transparent;
+    }
+
+    .post-list__content #{$bubble-post} {
+        padding-block: 1px;
+
+        .post__content > .post__img + div {
+            padding: 5px 10px 6px;
+            border-radius: var(--tg-bubble-radius);
+            box-shadow: var(--tg-bubble-shadow);
+            transition: none;
+
+            // The tail. The shadow of the bubble does not reach it, and at this size it does not show.
+            &::after {
+                position: absolute;
+                bottom: 0;
+                width: 9px;
+                height: 17px;
+                background: var(--tg-bubble-in);
+                content: "";
+                inset-inline-start: -8px;
+                mask: var(--tg-tail) no-repeat center / contain;
+                transform: scaleX(-1);
+            }
+        }
+
+        .post__img {
+            width: 36px;
+            height: 36px;
+
+            .Avatar {
+                width: 36px;
+                min-width: 36px;
+                height: 36px;
+            }
+        }
+
+        &.current--user .post__content > .post__img + div::after {
+            background: var(--tg-bubble-out);
+            inset-inline: auto -8px;
+            transform: none;
+        }
+
+        // First of a group: a gap above. The rest sit close and square up on the sender's side.
+        &:not(.same--root.same--user) {
+            padding-top: 7px;
+        }
+
+        &.same--root.same--user .post__content > .post__img + div {
+            border-start-start-radius: var(--tg-bubble-radius-joined);
+        }
+
+        &.current--user.same--root.same--user .post__content > .post__img + div {
+            border-start-start-radius: var(--tg-bubble-radius);
+            border-start-end-radius: var(--tg-bubble-radius-joined);
+        }
+
+        // Sent, or still on its way. Mattermost does not know who has read a message, so there is no second tick.
+        &.current--user .post__time::after {
+            display: inline-block;
+            width: 14px;
+            height: 12px;
+            margin-inline-start: 3px;
+            background: var(--button-bg);
+            content: "";
+            mask: var(--tg-check) no-repeat center / contain;
+            vertical-align: -2px;
+        }
+
+        &.current--user.post--sending .post__time::after {
+            background: var(--tg-meta);
+            mask-image: var(--tg-clock);
+        }
+
+        &.current--user .post-message__text > p:last-child::after {
+            width: 64px;
+        }
+
+        .post__time {
+            font-size: 11px;
+        }
+
+        // Emoji on their own: large, no bubble, the time in a small dark pill.
+        .post__content > .post__img + div:has(.post-message__text .all-emoji):not(:has(.post__link, .attachment, .file-preview__container)) {
+            padding: 0 0 22px;
+            background: transparent;
+            box-shadow: none;
+
+            &::after {
+                display: none;
+            }
+
+            .post-message__text > p:last-child::after {
+                display: none;
+            }
+
+            .post__time {
+                right: 0;
+                left: auto;
+                padding: 1px 7px;
+                border-radius: 10px;
+                background: rgba(0, 0, 0, 0.35);
+                bottom: 0;
+                color: #fff;
+
+                &::after {
+                    background: #fff;
+                }
+            }
+        }
+
+        .all-emoji .emoticon,
+        .all-emoji .emoticon--unicode {
+            min-width: 56px;
+            min-height: 56px;
+            font-size: 52px;
+            line-height: 1.1;
+        }
+
+        // Reactions belong to the bubble, tinted with its colour.
+        .Reaction {
+            height: 26px;
+            padding: 0 8px;
+            border: 0;
+            border-radius: 13px;
+            background: rgba(var(--button-bg-rgb), 0.14);
+            color: var(--button-bg);
+            font-weight: 600;
+
+            &.Reaction--reacted {
+                background: var(--button-bg);
+                color: var(--button-color);
+
+                .Reaction__number {
+                    color: var(--button-color);
+                }
+            }
+        }
+
+        .post-image__column,
+        .file-preview__button img,
+        .markdown-inline-img {
+            border-radius: 10px;
+        }
+
+        .post-image__column {
+            border: 0;
+            background: rgba(var(--button-bg-rgb), 0.08);
+        }
+
+        // Buttons under a message, the way a Telegram bot shows them: even rows, full width.
+        .attachment-actions {
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            gap: 4px;
+
+            > button {
+                flex: 1 1 128px;
+                min-height: 34px;
+                border: 0;
+                border-radius: 8px;
+                margin: 0;
+                background: rgba(var(--button-bg-rgb), 0.12);
+                color: var(--button-bg);
+                font-family: inherit;
+                font-size: 14px;
+                font-weight: 600;
+
+                &:hover {
+                    background: rgba(var(--button-bg-rgb), 0.2);
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--button-bg);
+                    outline-offset: 1px;
+                }
+            }
+        }
+
+        .table-responsive,
+        .markdown__table {
+            margin: 6px 0;
+            font-size: 14px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        // Only buttons: nothing for the coloured line to mark.
+        .attachment:not(:has(.attachment__title, .attachment__text-container, .attachment__body p, .attachment-fields)) .attachment__container {
+            padding: 0;
+            border: 0;
+        }
+
+
+        // Buttons beside the message, one strip on one surface.
+        .post__header .post-menu {
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            gap: 0;
+        }
+    }
+
+    // Every message but the last of its group loses the tail and the picture.
+    #{$continues} #{$bubble-post} {
+        .post__content > .post__img + div::after {
+            display: none;
+        }
+
+        .post__content > .post__img + div {
+            border-end-start-radius: var(--tg-bubble-radius-joined);
+        }
+
+        &.current--user .post__content > .post__img + div {
+            border-end-end-radius: var(--tg-bubble-radius-joined);
+            border-end-start-radius: var(--tg-bubble-radius);
+        }
+
+        .post__img {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+
+    // The stock layout hides the picture and the time of follow-up messages, under #post-list.
+    #post-list .post-list__content #{$bubble-post} {
+        .post__permalink {
+            position: static;
+            width: auto;
+        }
+
+        .post__time {
+            width: auto;
+            font-size: 11px;
+            line-height: 16px;
+            opacity: 1;
+        }
+
+        .post__img {
+            .status-wrapper {
+                display: block;
+            }
+
+            img {
+                display: block;
+            }
+        }
+
+        .post__header {
+            float: none;
+            margin: 0;
+        }
+
+        table {
+            background: transparent;
+
+            th,
+            td {
+                padding: 6px 10px;
+                border-color: rgba(var(--center-channel-color-rgb), 0.12);
+                background: transparent;
+                font-family: inherit;
+            }
+
+            tr,
+            tr:nth-child(2n) {
+                background: transparent;
+            }
+        }
+    }
+
+    // "New messages" is a band across the chat, not a line.
+    #post-list .Separator {
+        height: auto;
+        margin: 8px 0;
+
+        &::before,
+        &::after,
+        .separator__hr {
+            border-color: transparent;
+            opacity: 0;
+        }
+    }
+
+    // "Mina joined the channel": a small label in the middle.
+    #post-list .post-list__content .post.post--system:not(.post--compact) {
+        padding: 4px var(--tg-gutter);
+
+        .post__content {
+            display: flex;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .post__img,
+        .post__permalink,
+        .post__header .col__name {
+            display: none;
+        }
+
+        .post__body {
+            width: auto;
+            padding: 4px 12px;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.32);
+            color: #fff;
+            font-size: 13px;
+            line-height: 18px;
+            text-align: center;
+
+            p,
+            span,
+            a {
+                color: inherit;
+                font-size: inherit;
+                line-height: inherit;
+                text-align: inherit;
+            }
+
+            a {
+                font-weight: 600;
+            }
+        }
+    }
+
+    .NotificationSeparator .separator__text {
+        padding: 4px 14px;
+        border-radius: 14px;
+        box-shadow: var(--tg-bubble-shadow);
+        font-weight: 600;
+    }
+
+    // Back to the newest message: a round button in the corner. The wrapper spans the list to place it there.
+    .toasts-wrapper {
+        top: 0;
+        bottom: 0;
+        align-items: flex-start;
+        pointer-events: none;
+
+        > * {
+            pointer-events: auto;
+        }
+    }
+
+    .scroll-to-bottom-toast {
+        position: absolute;
+        right: 4px;
+        bottom: 16px;
+        width: 44px;
+        height: 44px;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: var(--center-channel-bg);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+        color: transparent;
+        font-size: 0;
+
+        &:hover {
+            background: var(--center-channel-bg);
+        }
+
+        > svg {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            fill: var(--button-bg);
+        }
+
+        .scroll-to-bottom-toast__dismiss {
+            display: none;
+        }
+    }
+
+    .splitSendButton {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+
+        &.disabled {
+            background: transparent;
+        }
+
+        .SendMessageButton {
+            align-items: center;
+            padding: 0;
+        }
+    }
+
+    .commands-button__slash {
+        display: inline-flex;
+        width: 20px;
+        height: 20px;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid currentcolor;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1;
+    }
+}

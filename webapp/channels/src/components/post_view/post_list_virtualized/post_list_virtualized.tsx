@@ -513,7 +513,7 @@ export default class PostList extends React.PureComponent<Props, State> {
     };
 
     /*
-     * - Show the scroll-to-bottom toast at the same time as the search-hint toast.
+     * - Show the scroll-to-bottom button once the newest message is a full screen away.
      * - Only show if the user hasn't dismissed it before, within a session.
      * - Hide it if the user is at the bottom of the list.
      */
@@ -528,7 +528,7 @@ export default class PostList extends React.PureComponent<Props, State> {
         if (!this.state.isScrollToBottomDismissed) {
             const offsetFromBottom = this.getOffsetFromBottom(scrollOffset, scrollHeight, clientHeight);
             this.setState({
-                showScrollToBottomToast: offsetFromBottom > this.showSearchHintThreshold,
+                showScrollToBottomToast: offsetFromBottom > clientHeight,
             });
         }
     };

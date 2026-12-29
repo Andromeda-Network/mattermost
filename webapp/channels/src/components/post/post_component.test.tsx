@@ -62,6 +62,40 @@ describe('PostComponent', () => {
         isChannelAutotranslated: false,
     };
 
+    describe('message gestures', () => {
+        const userPost = TestHelper.getPostMock({channel_id: channel.id, type: ''});
+
+        test('should reply on double click', async () => {
+            renderWithContext(<PostComponent {...{...baseProps, post: userPost}}/>);
+            await userEvent.dblClick(screen.getByTestId('postContent'));
+
+            expect(baseProps.actions.selectPost).toHaveBeenCalledWith(userPost);
+        });
+
+        test('should not reply on double click outside the channel or on a system message', async () => {
+            jest.mocked(baseProps.actions.selectPost).mockClear();
+            const systemPost = TestHelper.getPostMock({channel_id: channel.id, type: 'system_join_channel'});
+
+            const {rerender} = renderWithContext(<PostComponent {...{...baseProps, post: userPost, location: Locations.RHS_COMMENT}}/>);
+            await userEvent.dblClick(screen.getByTestId('postContent'));
+            rerender(<PostComponent {...{...baseProps, post: systemPost}}/>);
+            await userEvent.dblClick(screen.getByTestId('postContent'));
+
+            expect(baseProps.actions.selectPost).not.toHaveBeenCalled();
+        });
+
+        test('should open the message menu on right click', async () => {
+            renderWithContext(<PostComponent {...{...baseProps, post: userPost}}/>);
+            await userEvent.hover(screen.getByTestId('postContent'));
+            const menuButton = screen.getByRole('button', {name: 'more'});
+            const onClick = jest.fn();
+            menuButton.addEventListener('click', onClick);
+            await userEvent.pointer({keys: '[MouseRight]', target: screen.getByTestId('postContent')});
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('reactions', () => {
         const baseState: DeepPartial<GlobalState> = {
             entities: {

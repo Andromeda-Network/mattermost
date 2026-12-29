@@ -53,6 +53,9 @@ jobs:
           src/utils/peer_color.test.ts
           src/components/sidebar
           src/components/post/
+          src/components/post_view/post_list_virtualized
+          src/components/toast_wrapper
+          src/components/scroll_to_bottom_toast
           src/components/login
           src/components/global_header
           src/components/timestamp

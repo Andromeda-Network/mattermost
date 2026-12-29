@@ -151,7 +151,7 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
         }
 
         // Nothing to run beside: give the time a line of its own.
-        .post__content > .post__img + div:has(.attachment, .post-image__columns, .post-message__text > :last-child:not(p)) {
+        .post__content > .post__img + div:has(.attachment, .post-image__columns, .file-view--single, .file-preview__container, .post-message__text > :last-child:not(p)) {
             padding-bottom: 24px;
         }
 
@@ -239,8 +239,7 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
         }
     }
 
-    .Separator .separator__text,
-    .DateSeparator .separator__text {
+    .Separator .separator__text {
         padding: 3px 10px;
         border-radius: 12px;
         background: rgba(0, 0, 0, 0.32);
@@ -249,8 +248,7 @@ $bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):no
         font-weight: 600;
     }
 
-    .DateSeparator .separator__hr,
-    .NotificationSeparator .separator__hr {
+    .Separator .separator__hr {
         border-color: transparent;
     }
 

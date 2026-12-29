@@ -319,13 +319,14 @@ function PostComponent(props: Props) {
             'post--bot': PostUtils.isFromBot(post),
             'post--editing': props.isPostBeingEdited,
             'current--user': props.currentUserId === post.user_id && !isSystemMessage,
-            'post--system': isSystemMessage || isMeMessage,
+            'post--system': (isSystemMessage && post.type !== PostTypes.EPHEMERAL) || isMeMessage,
             'post--root': props.hasReplies && !(post.root_id && post.root_id.length > 0),
             'post--comment': (post.root_id && post.root_id.length > 0 && !props.isCollapsedThreadsEnabled) || (props.location === Locations.RHS_COMMENT),
             'post--compact': props.compactDisplay,
             'post--hovered': hovered,
             'same--user': props.isConsecutivePost && (!props.compactDisplay || props.location === Locations.RHS_COMMENT),
             'cursor--pointer': alt && !props.channelIsArchived,
+            'post--sending': isPostPendingOrFailed(post) && !post.failed,
             'post--hide-controls': post.failed || post.state === Posts.POST_DELETED,
             'post--comment same--root': fromAutoResponder,
             'post--pinned-or-flagged': (post.is_pinned || props.isFlagged) && props.location === Locations.CENTER,
@@ -403,6 +404,30 @@ function PostComponent(props: Props) {
         props.location,
         props.isPostBeingEdited,
     ]);
+
+    const isPlainTarget = useMemo(() => makeIsEligibleForClick('img, video, .attachment, .hljs, code'), []);
+
+    // Double click replies, as in Telegram. It would otherwise select a word, so that selection is dropped.
+    const handleDoubleClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
+        if (props.location !== Locations.CENTER || isSystemMessage || props.channelIsArchived || props.isPostBeingEdited ||
+            post.type === PostTypes.EPHEMERAL || post.type === PostTypes.BURN_ON_READ || isPostPendingOrFailed(post)) {
+            return;
+        }
+        window.getSelection()?.removeAllRanges();
+        if (isPlainTarget(e)) {
+            props.actions.selectPost(post);
+        }
+    }, [post, isPlainTarget, isSystemMessage, props.actions, props.location, props.channelIsArchived, props.isPostBeingEdited]);
+
+    // Right click opens the message menu. Links, pictures and selected text keep the browser's own menu.
+    const handleContextMenu = useCallback((e: MouseEvent<HTMLDivElement>) => {
+        const menuButton = postRef.current?.querySelector<HTMLElement>('.post-menu [id*="_button_"]');
+        if (!menuButton || props.isPostBeingEdited || !isPlainTarget(e)) {
+            return;
+        }
+        e.preventDefault();
+        menuButton.click();
+    }, [isPlainTarget, props.isPostBeingEdited]);
 
     const handleJumpClick = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -552,7 +577,10 @@ function PostComponent(props: Props) {
     let profilePic;
     const hideProfilePicture = hasSameRoot(props) && (!post.root_id && !props.hasReplies) && !PostUtils.isFromBot(post);
     const hideProfileCase = !(props.location === Locations.RHS_COMMENT && props.compactDisplay && props.isConsecutivePost);
-    if (!hideProfilePicture && hideProfileCase) {
+
+    // A group of messages shows its picture beside the last one, which only the stylesheet can tell.
+    const isBubble = props.location === Locations.CENTER && !props.compactDisplay && (!isSystemMessage || post.type === PostTypes.EPHEMERAL);
+    if ((!hideProfilePicture || isBubble) && hideProfileCase) {
         profilePic = (
             <PostProfilePicture
                 compactDisplay={props.compactDisplay}
@@ -737,6 +765,8 @@ function PostComponent(props: Props) {
                 className={getClassName()}
                 style={props.preventClickInteraction ? preventInteractionStyle : undefined}
                 onClick={handlePostClick}
+                onDoubleClick={handleDoubleClick}
+                onContextMenu={handleContextMenu}
                 onMouseOver={handleMouseOver}
                 onMouseLeave={handleMouseLeave}
                 autotranslated={props.isChannelAutotranslated}
@@ -803,7 +833,7 @@ function PostComponent(props: Props) {
                                 isSystemMessage={isSystemMessage}
                             />
                             <div className='badges-wrapper col d-flex align-items-center'>
-                                {((!hideProfilePicture && props.location === Locations.CENTER) || hover || props.location !== Locations.CENTER) &&
+                                {((!hideProfilePicture && props.location === Locations.CENTER) || isBubble || hover || props.location !== Locations.CENTER) &&
                                     <PostTime
                                         isPermalink={!(Posts.POST_DELETED === post.state || isPostPendingOrFailed(post))}
                                         teamName={props.team?.name}

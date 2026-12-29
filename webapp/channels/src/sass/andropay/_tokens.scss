@@ -32,3 +32,15 @@
     --tg-bubble-out: color-mix(in srgb, var(--button-bg) 32%, var(--center-channel-bg));
     --tg-meta: rgba(var(--center-channel-color-rgb), 0.6);
 }
+
+.app__body {
+    --tg-bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+
+    // Line drawings of chat things, in a grey that sits on light and dark alike.
+    --tg-wallpaper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='none' stroke='%23808a94' stroke-opacity='.12' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 34h34a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H40l-12 9v-9h-4a6 6 0 0 1-6-6V40a6 6 0 0 1 6-6zM30 46h22M30 53h14'/%3E%3Cpath d='M122 26l34 15-34 15 5-15zM127 41h16'/%3E%3Ccircle cx='226' cy='46' r='17'/%3E%3Cpath d='M226 35v11l8 5'/%3E%3Cpath d='M282 86h26v30h-26zM288 86v-6a7 7 0 0 1 14 0v6M295 98v7'/%3E%3Cpath d='M44 128l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z'/%3E%3Cpath d='M118 112h44v28h-44zM118 114l22 15 22-15'/%3E%3Cpath d='M214 124h38M214 134h38M214 144h24M206 114h54v40h-54z'/%3E%3Cpath d='M30 214c0-12 18-12 18 0 0-12 18-12 18 0 0 11-18 20-18 20s-18-9-18-20z'/%3E%3Cpath d='M112 226a22 22 0 0 1 44 0M112 226v8h8v-12h-8M156 226v8h-8v-12h8'/%3E%3Cpath d='M206 236l12-12 10 8 20-22M238 210h10v10'/%3E%3Cpath d='M274 190h30v22h-30zM304 196h6v9h-6M280 184v-5M289 184v-5M298 184v-5'/%3E%3Cpath d='M62 282l12 12 22-24'/%3E%3Cpath d='M152 272h30l6 8v18h-36zM170 298a7 7 0 1 0 0-14 7 7 0 0 0 0 14z'/%3E%3Cpath d='M244 292c0-20 28-20 28 0v6h-28zM254 303h8M258 272v-4'/%3E%3C/svg%3E");
+
+    // One tail, drawn for the outgoing side and mirrored for the incoming one.
+    --tg-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 17'%3E%3Cpath d='M0 0v17h8.2c.8 0 1.1-.9.5-1.4C5 12.600 1.300 8 0 0z'/%3E%3C/svg%3E");
+    --tg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.500l3.300 3.300L12 2.500'/%3E%3C/svg%3E");
+    --tg-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12' fill='none' stroke='%23000' stroke-width='1.300' stroke-linecap='round'%3E%3Ccircle cx='7' cy='6' r='4.500'/%3E%3Cpath d='M7 3.500V6l1.600 1'/%3E%3C/svg%3E");
+}
