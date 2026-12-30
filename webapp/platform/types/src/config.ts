@@ -31,6 +31,7 @@ export type ClientConfig = {
     CustomTermsOfServiceId: string;
     CustomTermsOfServiceReAcceptancePeriod: string;
     CustomUrlSchemes: string;
+    CrmURL?: string;
     CWSURL: string;
     CWSMock: string;
     DataRetentionEnableFileDeletion: string;

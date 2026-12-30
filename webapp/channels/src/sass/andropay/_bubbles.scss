@@ -25,6 +25,7 @@ $continues: "#{$row}:has(+ .item_measurer .post.same--root.same--user)";
         .post__content > .post__img + div {
             padding: 5px 10px 6px;
             border-radius: var(--tg-bubble-radius);
+            border-end-start-radius: 0;
             box-shadow: var(--tg-bubble-shadow);
             transition: none;
 
@@ -42,15 +43,32 @@ $continues: "#{$row}:has(+ .item_measurer .post.same--root.same--user)";
             }
         }
 
+        // Room for the tail between the picture and the bubble.
+        .post__content {
+            gap: 14px;
+        }
+
+        // The box that folds long messages cuts at the line, through the ends of some Persian letters.
+        .post-message__text-container {
+            padding-bottom: 4px;
+            margin-bottom: -4px;
+        }
+
+        // As tall as a one-line message, so it neither pushes a group apart nor sticks out of its row.
         .post__img {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
 
             .Avatar {
-                width: 36px;
-                min-width: 36px;
-                height: 36px;
+                width: 32px;
+                min-width: 32px;
+                height: 32px;
             }
+        }
+
+        &.current--user .post__content > .post__img + div {
+            border-end-start-radius: var(--tg-bubble-radius);
+            border-end-end-radius: 0;
         }
 
         &.current--user .post__content > .post__img + div::after {
@@ -234,7 +252,9 @@ $continues: "#{$row}:has(+ .item_measurer .post.same--root.same--user)";
             border-end-start-radius: var(--tg-bubble-radius);
         }
 
+        // Out of the way too: it is taller than a one-line message and would push the group apart.
         .post__img {
+            height: 0;
             opacity: 0;
             pointer-events: none;
         }
@@ -372,14 +392,14 @@ $continues: "#{$row}:has(+ .item_measurer .post.same--root.same--user)";
         border-radius: 50%;
         background: var(--center-channel-bg);
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
-        color: transparent;
+        color: var(--button-bg);
         font-size: 0;
 
         &:hover {
             background: var(--center-channel-bg);
         }
 
-        > svg {
+        svg {
             width: 20px;
             height: 20px;
             margin: 0;

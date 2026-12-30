@@ -11,6 +11,7 @@ import {
     ArrowRightBoldOutlineIcon,
     BookmarkIcon,
     BookmarkOutlineIcon,
+    CheckCircleOutlineIcon,
     ContentCopyIcon,
     DotsHorizontalIcon,
     EmoticonPlusOutlineIcon,
@@ -34,6 +35,7 @@ import Permissions from 'mattermost-redux/constants/permissions';
 import {closeModal} from 'actions/views/modals';
 
 import BurnOnReadConfirmationModal from 'components/burn_on_read_confirmation_modal';
+import type {CrmRequest} from 'components/crm/request';
 import DeletePostModal from 'components/delete_post_modal';
 import FlagPostModal from 'components/flag_message_modal/flag_post_modal';
 import ForwardPostModal from 'components/forward_post_modal';
@@ -99,6 +101,7 @@ type Props = {
     isMilitaryTime: boolean;
     canMove: boolean;
     canReply: boolean;
+    canCreateTask: boolean;
     canForward: boolean;
     canFollowThread: boolean;
     canPin: boolean;
@@ -161,6 +164,7 @@ type Props = {
         /**
          * Function to save user preferences
          */
+        openCrm: (request: CrmRequest) => void;
         savePreferences: (userId: string, preferences: Array<{category: string; user_id: string; name: string; value: string}>) => void;
 
     }; // TechDebt: Made non-mandatory while converting to typescript
@@ -500,6 +504,11 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         });
     };
 
+    handleCreateTask = () => {
+        const {post, teamUrl} = this.props;
+        this.props.actions.openCrm({view: 'new-task', text: post.message_source || post.message, link: `${teamUrl}/pl/${post.id}`});
+    };
+
     render(): JSX.Element {
         const {formatMessage} = this.props.intl;
         const isFollowingThread = this.props.isFollowingThread ?? this.props.isMentionedInRootPost;
@@ -605,7 +614,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         // 2. BoR post meeting above criteria
         const showDelete = (!isBurnOnReadPost && this.state.canDelete) || shouldShowDeleteForBoR;
 
-        const firstSectionHasItems = showReply || showForward || showReactions || showFollowPost || showMarkAsUnread || showSave || showRemind || showPin || showMove;
+        const firstSectionHasItems = showReply || this.props.canCreateTask || showForward || showReactions || showFollowPost || showMarkAsUnread || showSave || showRemind || showPin || showMove;
         const secondSectionHasItems = showShowTranslation || showCopyText || showCopyLink;
         const thirdSectionHasItems = showEdit || showDelete || showFlagContent;
 
@@ -645,6 +654,19 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                         leadingElement={<ReplyOutlineIcon size={18}/>}
                         trailingElements={<ShortcutKey shortcutKey='R'/>}
                         onClick={this.handleCommentClick}
+                    />
+                }
+                {this.props.canCreateTask &&
+                    <Menu.Item
+                        id={`create_task_${this.props.post.id}`}
+                        labels={
+                            <FormattedMessage
+                                id='crm.create_task'
+                                defaultMessage='Create a task'
+                            />
+                        }
+                        leadingElement={<CheckCircleOutlineIcon size={18}/>}
+                        onClick={this.handleCreateTask}
                     />
                 }
                 {showForward &&

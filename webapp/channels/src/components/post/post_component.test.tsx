@@ -90,9 +90,18 @@ describe('PostComponent', () => {
             const menuButton = screen.getByRole('button', {name: 'more'});
             const onClick = jest.fn();
             menuButton.addEventListener('click', onClick);
+
+            // System admins have the button of the app actions before it.
+            const otherButton = document.createElement('button');
+            otherButton.id = 'CENTER_actions_button_id';
+            const onOtherClick = jest.fn();
+            otherButton.addEventListener('click', onOtherClick);
+            menuButton.closest('.post-menu')!.prepend(otherButton);
+
             await userEvent.pointer({keys: '[MouseRight]', target: screen.getByTestId('postContent')});
 
             expect(onClick).toHaveBeenCalledTimes(1);
+            expect(onOtherClick).not.toHaveBeenCalled();
         });
     });
 

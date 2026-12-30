@@ -8,6 +8,7 @@ import {useSelector} from 'react-redux';
 import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 
+import {CRM_PLUGIN_ID} from 'components/crm/request';
 import {RHS_PLUGIN_TITLE} from 'components/rhs_plugin_popout/rhs_plugin_popout';
 import SearchResultsHeader from 'components/search_results_header';
 
@@ -51,7 +52,7 @@ const RhsPlugin = ({showPluggable, pluggableId, title, pluginId}: Props) => {
             id='rhsContainer'
             className='sidebar-right__body'
         >
-            <SearchResultsHeader newWindowHandler={newWindowHandler}>
+            <SearchResultsHeader newWindowHandler={pluginId === CRM_PLUGIN_ID ? undefined : newWindowHandler}>
                 {title}
             </SearchResultsHeader>
             {

@@ -421,7 +421,7 @@ function PostComponent(props: Props) {
 
     // Right click opens the message menu. Links, pictures and selected text keep the browser's own menu.
     const handleContextMenu = useCallback((e: MouseEvent<HTMLDivElement>) => {
-        const menuButton = postRef.current?.querySelector<HTMLElement>('.post-menu [id*="_button_"]');
+        const menuButton = postRef.current?.querySelector<HTMLElement>('.post-menu [data-testid^="PostDotMenu-Button-"]');
         if (!menuButton || props.isPostBeingEdited || !isPlainTarget(e)) {
             return;
         }

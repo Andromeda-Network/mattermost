@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
@@ -15,6 +16,9 @@ import (
 // GenerateClientConfig renders the given configuration for a client.
 func GenerateClientConfig(c *model.Config, telemetryID string, license *model.License) map[string]string {
 	props := GenerateLimitedClientConfig(c, telemetryID, license)
+
+	// Where the CRM panel beside a chat comes from. Only signed-in people get it.
+	props["CrmURL"] = strings.TrimRight(os.Getenv("ANDROPAY_CRM_URL"), "/")
 
 	props["EnableCustomUserStatuses"] = strconv.FormatBool(*c.TeamSettings.EnableCustomUserStatuses)
 	props["EnableLastActiveTime"] = strconv.FormatBool(*c.TeamSettings.EnableLastActiveTime)

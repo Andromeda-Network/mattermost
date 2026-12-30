@@ -39,6 +39,8 @@ import {isBurnOnReadPost, isThisPostBurnOnReadPost, shouldDisplayConcealedPlaceh
 import {makeCanWrangler} from 'selectors/posts';
 import {getIsMobileView} from 'selectors/views/browser';
 
+import {openCrm} from 'components/crm/request';
+
 import {isArchivedChannel} from 'utils/channel_utils';
 import {Locations, Preferences} from 'utils/constants';
 import * as PostUtils from 'utils/post_utils';
@@ -129,6 +131,7 @@ function makeMapStateToProps() {
             isMilitaryTime,
             canMove: channel && !isBoRPost ? canWrangler(state, channel.type, threadReplyCount) : false,
             canReply: !systemMessage && !isBoRPost && ownProps.location === Locations.CENTER,
+            canCreateTask: Boolean(config.CrmURL) && !systemMessage && !isBoRPost,
             canForward: !systemMessage && !isBoRPost,
             canFollowThread: !systemMessage && !isBoRPost && collapsedThreads && (
                 !ownProps.location ||
@@ -160,6 +163,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
             setThreadFollow,
             burnPostNow,
             savePreferences,
+            openCrm,
         }, dispatch),
     };
 }

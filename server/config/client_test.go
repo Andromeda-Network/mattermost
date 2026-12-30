@@ -726,3 +726,12 @@ func TestGetLimitedClientConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestClientConfigCrmURL(t *testing.T) {
+	t.Setenv("ANDROPAY_CRM_URL", "https://crm.example.com/")
+	config := &model.Config{}
+	config.SetDefaults()
+
+	assert.Equal(t, "https://crm.example.com", GenerateClientConfig(config, "", nil)["CrmURL"])
+	assert.NotContains(t, GenerateLimitedClientConfig(config, "", nil), "CrmURL")
+}

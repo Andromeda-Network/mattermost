@@ -55,6 +55,9 @@ jobs:
           src/components/post/
           src/components/post_view/post_list_virtualized
           src/components/toast_wrapper
+          src/components/crm
+          src/components/dot_menu
+          src/components/root
           src/components/scroll_to_bottom_toast
           src/components/login
           src/components/global_header
