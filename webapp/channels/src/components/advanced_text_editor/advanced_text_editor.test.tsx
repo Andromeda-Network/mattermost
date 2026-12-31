@@ -275,7 +275,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             }),
         );
 
-        expect(screen.getByPlaceholderText('Write to Test Channel')).toHaveValue('original draft');
+        expect(screen.getByPlaceholderText('Message')).toHaveValue('original draft');
 
         rerender(
             <AdvancedTextEditor
@@ -284,7 +284,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             />,
         );
 
-        expect(screen.getByPlaceholderText('Write to Other Channel')).toHaveValue('a different draft');
+        expect(screen.getByPlaceholderText('Message')).toHaveValue('a different draft');
     });
 
     it('should save a new draft when changing channels', async () => {
@@ -295,7 +295,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             initialState,
         );
 
-        await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'some text');
+        await userEvent.type(screen.getByPlaceholderText('Message'), 'some text');
 
         expect(mockedUpdateDraft).not.toHaveBeenCalled();
 
@@ -361,7 +361,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             }),
         );
 
-        await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), ' plus some new text');
+        await userEvent.type(screen.getByPlaceholderText('Message'), ' plus some new text');
 
         expect(mockedUpdateDraft).not.toHaveBeenCalled();
 
@@ -397,7 +397,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             }),
         );
 
-        await userEvent.clear(screen.getByPlaceholderText('Write to Test Channel'));
+        await userEvent.clear(screen.getByPlaceholderText('Message'));
 
         expect(mockedRemoveDraft).not.toHaveBeenCalled();
         expect(mockedUpdateDraft).not.toHaveBeenCalled();
@@ -524,7 +524,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 testState,
             );
 
-            const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
+            const textbox = screen.getByPlaceholderText('Message') as HTMLTextAreaElement;
 
             expect(textbox).toHaveValue('');
 
@@ -553,7 +553,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 testState,
             );
 
-            const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
+            const textbox = screen.getByPlaceholderText('Message') as HTMLTextAreaElement;
 
             await userEvent.type(textbox, 'This is some text');
 
@@ -575,7 +575,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 testState,
             );
 
-            const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
+            const textbox = screen.getByPlaceholderText('Message') as HTMLTextAreaElement;
 
             await userEvent.type(textbox, 'aaabbb');
             expect(textbox).toHaveValue('aaabbb');
@@ -601,7 +601,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 testState,
             );
 
-            const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
+            const textbox = screen.getByPlaceholderText('Message') as HTMLTextAreaElement;
 
             await userEvent.type(textbox, 'aaabbb');
             expect(textbox).toHaveValue('aaabbb');

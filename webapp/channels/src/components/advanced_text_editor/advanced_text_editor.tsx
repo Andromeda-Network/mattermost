@@ -167,7 +167,6 @@ const AdvancedTextEditor = ({
 
     const currentUserId = useSelector(getCurrentUserId);
     const channel = useSelector((state: GlobalState) => getChannelSelector(state, channelId));
-    const channelDisplayName = channel?.display_name || '';
     const channelType = channel?.type || '';
     const isChannelShared = channel?.shared;
     const draftFromStore = useSelector((state: GlobalState) => getDraftSelector(state, channelId, rootId, storageKey));
@@ -638,13 +637,7 @@ const AdvancedTextEditor = ({
     if (placeholder) {
         createMessage = placeholder;
     } else if (!rootId && !isDisabled) {
-        createMessage = formatMessage(
-            {
-                id: 'create_post.write',
-                defaultMessage: 'Write to {channelDisplayName}',
-            },
-            {channelDisplayName},
-        );
+        createMessage = formatMessage({id: 'create_post.write', defaultMessage: 'Message'});
     } else if (readOnlyChannel) {
         createMessage = formatMessage(
             {

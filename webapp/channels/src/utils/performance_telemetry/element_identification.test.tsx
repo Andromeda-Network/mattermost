@@ -138,7 +138,7 @@ describe('identifyElementRegion', () => {
 
         const lhsChannel = await screen.findByLabelText(`${channel.display_name.toLowerCase()} public channel`);
         const channelHeaderText = await screen.findByText(channel.header);
-        const postTextbox = await screen.findByPlaceholderText('Write to ' + channel.display_name);
+        const postTextbox = await screen.findByPlaceholderText('Message');
         const postText = await screen.findByText(post.message);
 
         expect(lhsChannel).toBeInTheDocument();

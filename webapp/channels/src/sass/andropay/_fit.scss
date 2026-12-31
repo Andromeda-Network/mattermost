@@ -1,0 +1,192 @@
+/* Keeps text out from under buttons, and long names readable. Loaded last. */
+$bubble-post: ".post:not(.post--system):not(.post--compact):not(.post--modal):not(.post--editing)";
+
+.app__body {
+    /* A long name is cut at its end. Laid out left to right, a Persian one lost its beginning. */
+    .channel-header__trigger .heading,
+    .sidebar--right__title__channel,
+    .sidebar--right__title__subtitle,
+    .search-channel__name,
+    .post-image__name,
+    .post__header .user-popover {
+        unicode-bidi: plaintext;
+    }
+
+    /* The hint in an empty message box is cut at the padding box, which has to end before the buttons. */
+    .AdvancedTextEditor textarea.custom-textarea:placeholder-shown {
+        padding-right: 0;
+        border-right: 16px solid transparent;
+    }
+
+    .AdvancedTextEditor.actions-beside-text textarea.custom-textarea:placeholder-shown {
+        border-right-width: calc(var(--editor-actions-width, 0px) + 13px);
+    }
+
+    /* "Info" and the channel's name share the row with the close button. */
+    .sidebar--right__title {
+        min-width: 0;
+
+        h2:has(> .sidebar--right__title__subtitle) {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+        }
+
+        .sidebar--right__title__subtitle {
+            min-width: 0;
+        }
+    }
+
+    /* On a phone the title gives way to the icons beside it. */
+    #navbar .navbar-brand .channel-header__trigger {
+        display: flex;
+        min-width: 0;
+        max-width: 100%;
+        align-items: center;
+
+        .heading {
+            min-width: 0;
+        }
+
+        svg {
+            flex: none;
+        }
+    }
+
+    #navbar .navbar-toggle .badge {
+        top: 6px;
+        right: 2px;
+        left: auto;
+    }
+
+    .post-code .hljs {
+        padding-right: 40px;
+    }
+
+    .post-list__content #{$bubble-post},
+    .ThreadViewer #{$bubble-post} {
+        .post__header .user-popover {
+            max-width: 100%;
+        }
+
+        .post__header .post-menu {
+            min-width: 0;
+            max-width: none;
+        }
+
+        /* The time stands in the corner, so the last row of reactions stops before it. */
+        .post-reaction-list::after {
+            width: 46px;
+            height: 26px;
+            content: "";
+        }
+
+        &.current--user .post-reaction-list::after {
+            width: 64px;
+        }
+
+        .attachment-actions {
+            > button {
+                height: auto;
+                padding: 6px 12px;
+                white-space: normal;
+            }
+
+            > .form-group {
+                min-width: 0;
+                flex: 1 1 128px;
+            }
+
+            .select-suggestion-container {
+                margin: 0;
+
+                &::after {
+                    right: 12px;
+                    left: auto;
+                }
+
+                .form-control {
+                    width: 100%;
+                    height: 34px;
+                }
+            }
+        }
+    }
+
+    /* A reply says "12 minutes ago", too wide to stand beside its text, so it gets a line of its own. */
+    .ThreadViewer #{$bubble-post} {
+        .post__content > .post__img + div {
+            min-width: 128px;
+            padding-bottom: 24px;
+        }
+
+        .post-message__text > p:last-child::after,
+        .post-reaction-list::after {
+            display: none;
+        }
+
+        // The stock layout moves the time of follow-ups to the left edge and hides it until hover.
+        &.post--thread .post__content > .post__img + div .post__header {
+            .post__header--info {
+                position: static;
+            }
+
+            .post__time {
+                top: auto;
+                width: auto;
+                font-size: 12px;
+                opacity: 1;
+            }
+        }
+    }
+
+    #post-list,
+    .ThreadViewer .post-right__content {
+        container: chat / inline-size;
+    }
+
+    /* The whole strip of buttons fits beside the widest message only in a wide chat. In a narrower one
+       it keeps reacting, replying and the menu, and messages leave that much room. */
+    @media screen and (min-width: 769px) {
+        @container chat (max-width: 930px) {
+            .post-list__content #{$bubble-post},
+            .ThreadViewer #{$bubble-post} {
+                .post-menu li:not(:has([id*="_reaction_"]:not([id^="recent_"]), [id*="_commentIcon_"], [id*="_button_"]:not([id*="_actions_"]))) {
+                    display: none;
+                }
+
+                .post__content > .post__img + div {
+                    max-width: min(var(--tg-bubble-max-width), calc(100% - 142px));
+                }
+
+                &.current--user .post__content > .post__img + div {
+                    max-width: min(var(--tg-bubble-max-width), calc(100% - 96px));
+                }
+            }
+        }
+
+        @container chat (max-width: 600px) {
+            .post-list__content #{$bubble-post},
+            .ThreadViewer #{$bubble-post} {
+                .post-menu li:has([id*="_commentIcon_"]) {
+                    display: none;
+                }
+
+                .post__content > .post__img + div {
+                    max-width: calc(100% - 114px);
+                }
+
+                &.current--user .post__content > .post__img + div {
+                    max-width: calc(100% - 68px);
+                }
+            }
+        }
+    }
+
+    @media screen and (max-width: 768px) {
+        /* The stock row is 290px wide in a 240px list. */
+        #SidebarContainer .SidebarChannel .SidebarLink {
+            max-width: 100%;
+        }
+    }
+}

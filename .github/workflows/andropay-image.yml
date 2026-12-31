@@ -63,6 +63,7 @@ jobs:
           src/components/global_header
           src/components/timestamp
           src/components/advanced_text_editor
+          src/utils/performance_telemetry
           src/components/properties_card_view
           src/components/user_settings/display/user_settings_theme
           src/packages/mattermost-redux/src/selectors/entities/preferences.test.ts
