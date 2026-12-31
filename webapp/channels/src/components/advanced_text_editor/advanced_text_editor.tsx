@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {lazy, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
@@ -767,6 +767,12 @@ const AdvancedTextEditor = ({
 
     const showFormattingSpacer = isMessageLong || showPreview || attachmentPreview || isRHS || isThreadView;
 
+    // A right-to-left line starts where the buttons float, so the text box needs to know how wide they are.
+    useLayoutEffect(() => {
+        const width = editorActionsRef.current?.offsetWidth ?? 0;
+        editorBodyRef.current?.style.setProperty('--editor-actions-width', `${width}px`);
+    });
+
     const containsAtMentionsInMessage = allAtMentions(draft?.message)?.length > 0;
 
     return (
@@ -793,6 +799,7 @@ const AdvancedTextEditor = ({
                     'AdvancedTextEditor__attachment-disabled': !canUploadFiles,
                     scroll: renderScrollbar,
                     'formatting-bar': showFormattingBar,
+                    'actions-beside-text': !showFormattingSpacer && !showFormattingBar,
                 })}
             >
                 {!wasNotifiedOfLogIn && (

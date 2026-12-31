@@ -494,6 +494,17 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         expect(container.querySelector('#editPostFileDropOverlay')).toBeVisible();
     });
 
+    it('should keep the text clear of the buttons beside it', () => {
+        const width = jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(180);
+        const {container} = renderWithContext(
+            <AdvancedTextEditor {...baseProps}/>,
+            initialState,
+        );
+
+        expect(container.querySelector<HTMLElement>('#advancedTextEditorCell')!.style.getPropertyValue('--editor-actions-width')).toBe('180px');
+        width.mockRestore();
+    });
+
     describe('emoji picker', () => {
         const testState = mergeObjects(initialState, {
             entities: {

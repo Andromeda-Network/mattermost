@@ -24,6 +24,11 @@
         unicode-bidi: plaintext;
     }
 
+    // Only the text box itself: the hidden copy that measures the message has to keep its own width.
+    .AdvancedTextEditor.actions-beside-text textarea.custom-textarea {
+        padding-right: calc(var(--editor-actions-width, 0px) + 13px);
+    }
+
     .HelpButton__link {
         display: none;
     }
